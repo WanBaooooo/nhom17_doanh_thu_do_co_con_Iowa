@@ -221,3 +221,8 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Du lieu va ket qua do an
+data/
+ket_qua/
+.venv/
