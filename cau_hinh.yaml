@@ -1,0 +1,89 @@
+# Cau hinh trung tam cua du an - Nhom 17
+# Moi duong dan deu la duong dan tuong doi tinh tu thu muc goc kho.
+
+du_an:
+  nhom: "17"
+  thanh_vien:
+    - "25280095"  # Nguyen Quang Bao
+    - "25280075"  # Duong Duc Toan
+    - "25280109"  # Luu Gia Khiem
+    - "25280076"  # Nguyen Trung Tri
+  cau_hoi: >-
+    Trong Quy 4 nam 2024 (01/10/2024-31/12/2024), doanh thu (USD) va so chai
+    do uong co con ban ra tren moi 1.000 dan chenh lech bao nhieu lan giua quan
+    cao nhat va thap nhat o bang Iowa, va co cau ty trong doanh thu theo nhom
+    san pham cua 5 quan co doanh thu tren 1.000 dan cao nhat khac gi so voi toan bang?
+  seed: 202617
+
+duong_dan:
+  thu_muc_giao_dich_tho: "data/raw/iowa_liquor_sales_2024_1261_rows"
+  tep_dan_so_tho: "data/raw/county_population_in_iowa_by_year_707_rows.json"
+  thu_muc_trung_gian: "data/interim"
+  thu_muc_sach: "data/processed"
+  thu_muc_hinh: "ket_qua/hinh"
+  thu_muc_bang: "ket_qua/bang"
+  tep_tom_tat: "ket_qua/tom_tat.json"
+  tep_nhat_ky: "ket_qua/nhat_ky.log"
+
+bo_loc_thoi_gian:
+  ngay_bat_dau: "2024-10-01"
+  ngay_ket_thuc: "2024-12-31"
+  nam_dan_so: 2024
+
+cot_du_lieu:
+  giao_dich_bat_buoc:
+    - "invoice_id"
+    - "ordered_on"
+    - "store_no"
+    - "store_zip_code"
+    - "county_fips_code"
+    - "county_name"
+    - "category_name"
+    - "sales_bottles"
+    - "sales_dollars"
+  dan_so_bat_buoc:
+    - "county_fips_code"
+    - "geographic_name"
+    - "calendar_year"
+    - "population"
+  cot_rong_can_loai:
+    - "state_bottle_cost"
+    - "state_bottle_retail"
+
+lam_sach:
+  giu_don_tra_hang: true
+  cot_co_tra_hang: "tra_hang"
+  gia_tri_mac_dinh_thieu: "UNKNOWN"
+  he_so_lit_sang_gallon: 0.264172052
+  cot_chuoi_chuan_hoa:
+    - "store_name"
+    - "store_address"
+    - "store_city"
+    - "county_name"
+    - "category_name"
+    - "vendor_name"
+    - "im_desc"
+  cot_ma_dinh_danh:
+    - "store_no"
+    - "store_zip_code"
+    - "county_fips_code"
+    - "category_code"
+    - "vendor_number"
+    - "item_no"
+  quy_tac_nhom_san_pham:
+    Whiskey: ["WHISK", "BOURBON", "SCOTCH", "RYE"]
+    Vodka: ["VODKA"]
+    Rum: ["RUM"]
+    Tequila: ["TEQUILA", "MEZCAL"]
+    Liqueurs: ["LIQUEUR", "CORDIAL", "SCHNAPPS", "CREAM"]
+    Gin: ["GIN"]
+    Brandy: ["BRANDY", "COGNAC"]
+  nhom_san_pham_mac_dinh: "Khac"
+
+phan_tich:
+  don_vi_dan_so: 1000
+  top_n_quan: 5
+
+bieu_do:
+  dpi: 150
+  dinh_dang: "png"
