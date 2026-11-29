@@ -41,6 +41,7 @@ cot_du_lieu:
     - "category_name"
     - "sales_bottles"
     - "sales_dollars"
+    - "sales_liters"
   dan_so_bat_buoc:
     - "county_fips_code"
     - "geographic_name"
@@ -71,13 +72,13 @@ lam_sach:
     - "vendor_number"
     - "item_no"
   quy_tac_nhom_san_pham:
-    Whiskey: ["WHISK", "BOURBON", "SCOTCH", "RYE"]
-    Vodka: ["VODKA"]
-    Rum: ["RUM"]
-    Tequila: ["TEQUILA", "MEZCAL"]
-    Liqueurs: ["LIQUEUR", "CORDIAL", "SCHNAPPS", "CREAM"]
-    Gin: ["GIN"]
-    Brandy: ["BRANDY", "COGNAC"]
+    "Whiskey": ["WHISK", "BOURBON", "SCOTCH", "RYE"]
+    "Vodka": ["VODKA"]
+    "Rum": ["RUM"]
+    "Tequila": ["TEQUILA", "MEZCAL"]
+    "Liqueurs": ["LIQUEUR", "CORDIAL", "SCHNAPPS", "CREAM"]
+    "Gin": ["GIN"]
+    "Brandy": ["BRANDIES"]
   nhom_san_pham_mac_dinh: "Khac"
 
 phan_tich:
