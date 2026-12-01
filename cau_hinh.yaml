@@ -34,14 +34,14 @@ cot_du_lieu:
   giao_dich_bat_buoc:
     - "invoice_id"
     - "ordered_on"
+    - "store_no"
     - "store_zip_code"
     - "county_fips_code"
     - "county_name"
     - "category_name"
-    - "state_bottle_cost"
-    - "state_bottle_retail"
     - "sales_bottles"
     - "sales_dollars"
+    - "sales_liters"
   dan_so_bat_buoc:
     - "county_fips_code"
     - "geographic_name"
@@ -52,18 +52,33 @@ cot_du_lieu:
     - "state_bottle_retail"
 
 lam_sach:
-  nguong_so_chai_toi_thieu: 1
-  nguong_doanh_thu_toi_thieu: 0.0
-  hau_to_quan_can_bo: " county"
-  
+  giu_don_tra_hang: true
+  cot_co_tra_hang: "tra_hang"
+  gia_tri_mac_dinh_thieu: "UNKNOWN"
+  he_so_lit_sang_gallon: 0.264172052
+  cot_chuoi_chuan_hoa:
+    - "store_name"
+    - "store_address"
+    - "store_city"
+    - "county_name"
+    - "category_name"
+    - "vendor_name"
+    - "im_desc"
+  cot_ma_dinh_danh:
+    - "store_no"
+    - "store_zip_code"
+    - "county_fips_code"
+    - "category_code"
+    - "vendor_number"
+    - "item_no"
   quy_tac_nhom_san_pham:
-    Whiskey: ["WHISK", "BOURBON", "SCOTCH", "RYE"]
-    Vodka: ["VODKA"]
-    Rum: ["RUM"]
-    Tequila: ["TEQUILA", "MEZCAL"]
-    Liqueurs: ["LIQUEUR", "CORDIAL", "SCHNAPPS", "CREAM"]
-    Gin: ["GIN"]
-    Brandy: ["BRANDY", "COGNAC"]
+    "Whiskey": ["WHISK", "BOURBON", "SCOTCH", "RYE"]
+    "Vodka": ["VODKA"]
+    "Rum": ["RUM"]
+    "Tequila": ["TEQUILA", "MEZCAL"]
+    "Liqueurs": ["LIQUEUR", "CORDIAL", "SCHNAPPS", "CREAM"]
+    "Gin": ["GIN"]
+    "Brandy": ["BRANDIES"]
   nhom_san_pham_mac_dinh: "Khac"
 
 phan_tich:
