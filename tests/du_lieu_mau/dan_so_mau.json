@@ -1,0 +1,20 @@
+[
+  {
+    "county_fips_code": "19113",
+    "geographic_name": "Linn County",
+    "calendar_year": "2023-07-01T00:00:00.000",
+    "population": "229000"
+  },
+  {
+    "county_fips_code": "19113",
+    "geographic_name": "Linn County",
+    "calendar_year": "2024-07-01T00:00:00.000",
+    "population": "230500"
+  },
+  {
+    "county_fips_code": "19153",
+    "geographic_name": "Polk County",
+    "calendar_year": "2024-07-01T00:00:00.000",
+    "population": "510000"
+  }
+]
