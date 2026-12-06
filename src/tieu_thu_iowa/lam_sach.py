@@ -106,6 +106,7 @@ class BoLamSach:
 
         Ngoai le:
             ThieuCotError: khi thieu cot category_name hoac county_name.
+            BangRongError: khi bang du lieu rong
         """
         if df.empty:
             raise BangRongError("Bang du lieu dau vao rong")
@@ -193,7 +194,101 @@ class BoHopNhat:
             LoiCauHinhError: khi khong doc duoc cau hinh mac dinh.
         """
         self._cau_hinh = cau_hinh if cau_hinh is not None else CauHinh.tu_tep()
+        self._so_dong_khong_khop = 0
 
+    @property
+    def so_dong_khong_khop(self) -> int:
+        """Tra ve so dong giao dich khong tim thay dan so tuong ung o lan chay gan nhat.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            So nguyen luong dong thieu thong tin dan so sau khi ghep.
+
+        Ngoai le:
+            Khong co.
+        """
+        return self._so_dong_khong_khop
+
+    @staticmethod
+    def chuan_hoa_ma_fips(cot: pd.Series) -> pd.Series:
+        """Chuan hoa ma county_fips_code ve chuoi 5 chu so de doi chieu khoa.
+
+        Tham so:
+            cot: Series chua ma FIPS tu bang giao dich hoac bang dan so.
+
+        Tra ve:
+            Series dang chuoi 5 ky tu (vi du '19153'), giu nguyen NA neu thieu.
+
+        Ngoai le:
+            Khong co.
+        """
+        chuoi = cot.astype("string").str.strip()
+        chuoi = chuoi.str.replace(r"\.0$", "", regex=True)
+        return chuoi.str.zfill(5)
+    
+    def _kiem_tra_cot(self, df: pd.DataFrame, ds_cot: list[str], ten_bang: str) -> None:
+        """Kiem tra bang khong rong va co du cac cot bat buoc.
+
+        Tham so:
+            df: bang du lieu can kiem tra.
+            ds_cot: danh sach ten cot bat buoc.
+            ten_bang: ten dinh danh cua bang de ghi thong bao loi.
+
+        Tra ve:
+            Khong tra ve gia tri.
+
+        Ngoai le:
+            BangRongError: khi bang khong co dong nao.
+            ThieuCotError: khi bang thieu it nhat mot cot bat buoc.
+        """
+        if df.empty:
+            raise BangRongError(f"Bang '{ten_bang}' rong, khong the hop nhat.")
+        thieu = [c for c in ds_cot if c not in df.columns]
+        if thieu:
+            raise ThieuCotError(
+                f"Bang '{ten_bang}' thieu cac cot bat buoc: {', '.join(thieu)}"
+            )
+
+    def chuan_hoa_dan_so(self, dan_so: pd.DataFrame) -> pd.DataFrame:
+        """Loc bang dan so theo nam cau hinh va dam bao duy nhat moi quan.
+
+        Tham so:
+            dan_so: bang du lieu dan so tho doc tu tep JSON.
+
+        Tra ve:
+            Ban sao DataFrame dan so sach gom 3 cot: county_fips_code,
+            geographic_name va population.
+
+        Ngoai le:
+            BangRongError: khi bang dan so rong hoac khong co du lieu nam can loc.
+            ThieuCotError: khi thieu cot trong dan_so_bat_buoc.
+            LoiDuLieuError: khi ma county_fips_code bi trung lap trong cung nam.
+        """
+        cot_bat_buoc: list[str] = self._cau_hinh.lay("cot_du_lieu", "dan_so_bat_buoc")
+        self._kiem_tra_cot(dan_so, cot_bat_buoc, "dan_so")
+
+        nam_loc = int(self._cau_hinh.lay("bo_loc_thoi_gian", "nam_dan_so"))
+        df_ds = dan_so.copy()
+        nam_series = pd.to_datetime(df_ds["calendar_year"], errors= "coerce").dt.year
+        df_ds = df_ds[nam_series == nam_loc].copy()
+
+        if df_ds.empty:
+            raise BangRongError(f"Khong tim thay du lieu dan so cho nam {nam_loc}.")
+
+        df_ds["county_fips_code"] = self.chuan_hoa_ma_fips(df_ds["county_fips_code"])
+        df_ds["population"] = pd.to_numeric(df_ds["population"], errors="coerce")
+        df_ds = df_ds.dropna(subset=["county_fips_code", "population"])
+
+        if df_ds["county_fips_code"].duplicated().any():
+            raise LoiDuLieuError(
+                f"Bang dan so nam {nam_loc} bi trung ma county_fips_code."
+            )
+
+        cot_giu = ["county_fips_code", "geographic_name", "population"]
+        return df_ds[cot_giu].reset_index(drop=True)
+        
     def hop_nhat(
         self,
         giao_dich: pd.DataFrame,
@@ -211,8 +306,44 @@ class BoHopNhat:
         Ngoai le:
             LoiDuLieuError: khi khoa ben phai khong duy nhat hoac bang rong.
         """
-        raise NotImplementedError("Toan hoan thien hop_nhat o Tuan 2.")
 
+        self._kiem_tra_cot(giao_dich, ["county_fips_code"], "giao_dich")
+        df_gd = giao_dich.copy()
+        df_gd["county_fips_code"] = self.chuan_hoa_ma_fips(df_gd["county_fips_code"])
+
+        df_ds_sach = self.chuan_hoa_dan_so(dan_so)
+
+        ket_qua = pd.merge(
+            df_gd,
+            df_ds_sach,
+            on="county_fips_code",
+            how="left",
+            validate="many_to_one",
+        )
+
+        self._so_dong_khong_khop = int(ket_qua["population"].isna().sum())
+        logger.info(
+            "Hop nhat xong: vao=%d dong giao dich, ra=%d dong, "
+            "khong khop dan so=%d dong.",
+            len(df_gd),
+            len(ket_qua),
+            self._so_dong_khong_khop,
+        )
+        return ket_qua
+
+    def __repr__(self) -> str:
+        """Tra ve chuoi mo ta bo hop nhat.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            Chuoi mo ta ten lop va cau hinh.
+
+        Ngoai le:
+            Khong co.
+        """
+        return f"BoHopNhat(cau_hinh={repr(self._cau_hinh)})"
 
 def lam_sach(df: pd.DataFrame) -> pd.DataFrame:
     """Ham cong khai lam sach du lieu theo muc 5.2.
