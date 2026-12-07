@@ -1,0 +1,184 @@
+"""Kiem thu ca bien bang rong va kiem thu bat bien tinh tay cho mo-dun lam_sach."""
+
+from pathlib import Path
+
+import pandas as pd
+import pytest
+
+from tieu_thu_iowa.lam_sach import (
+    BoHopNhat,
+    BoLamSach,
+    lam_sach,
+    thong_ke_lam_sach,
+)
+from tieu_thu_iowa.lop_co_so import BangRongError
+from tieu_thu_iowa.nap import NapJson
+
+DU_LIEU_MAU = Path(__file__).parent / "du_lieu_mau"
+TEP_GIAO_DICH = DU_LIEU_MAU / "giao_dich_bat_bien.csv"
+TEP_DAN_SO = DU_LIEU_MAU / "dan_so_bat_bien.json"
+
+COT_DAN_SO = ["county_fips_code", "geographic_name", "calendar_year", "population"]
+
+
+# =====================================================================
+# 1. CA BIEN BANG RONG (MUC 5.5)
+# Moi ham nhan bang rong deu phai nem BangRongError, khong tra ve ket qua im lang.
+# =====================================================================
+
+
+def test_lam_sach_bang_rong() -> None:
+    """lam_sach voi bang rong (khong cot, hoac chi co tieu de) phai nem BangRongError."""
+    with pytest.raises(BangRongError, match = "Khong the lam sach bang du lieu rong."):
+        lam_sach(pd.DataFrame())
+
+    cot = list(pd.read_csv(TEP_GIAO_DICH, nrows=0).columns)
+    with pytest.raises(BangRongError, match = "Khong the lam sach bang du lieu rong."):
+        lam_sach(pd.DataFrame(columns=cot))
+
+
+def test_thong_ke_lam_sach_bang_rong() -> None:
+    """thong_ke_lam_sach voi bang truoc rong (khong cot hoac chi co tieu de) nem BangRongError."""
+    df_khong_cot = pd.DataFrame()
+    with pytest.raises(BangRongError):
+        thong_ke_lam_sach(df_khong_cot, df_khong_cot)
+
+    cot = list(pd.read_csv(TEP_GIAO_DICH, nrows=0).columns)
+    df_chi_co_ten_cot = pd.DataFrame(columns=cot)
+    with pytest.raises(BangRongError):
+        thong_ke_lam_sach(df_chi_co_ten_cot, df_chi_co_ten_cot)
+
+
+def test_chuan_hoa_danh_muc_bang_rong() -> None:
+    """chuan_hoa_danh_muc voi bang rong phai nem BangRongError."""
+    with pytest.raises(BangRongError):
+        BoLamSach().chuan_hoa_danh_muc(pd.DataFrame())
+
+    cot = list(pd.read_csv(TEP_GIAO_DICH, nrows=0).columns)
+    with pytest.raises(BangRongError):
+        BoLamSach().chuan_hoa_danh_muc(pd.DataFrame(columns=cot))
+
+
+def test_hop_nhat_giao_dich_rong() -> None: 
+    """hop_nhat voi bang giao dich rong phai nem BangRongError."""
+    dan_so = NapJson(TEP_DAN_SO).doc()
+    with pytest.raises(BangRongError, match = "giao_dich"):
+        BoHopNhat().hop_nhat(pd.DataFrame(), dan_so)
+    with pytest.raises(BangRongError, match = "giao_dich"):
+        BoHopNhat().hop_nhat(pd.DataFrame(columns=["county_fips_code"]), dan_so)
+
+
+def test_hop_nhat_dan_so_rong() -> None:
+    """hop_nhat voi bang dan so rong phai nem BangRongError."""
+    giao_dich = pd.DataFrame({"county_fips_code": ["19153"]})
+    with pytest.raises(BangRongError, match = "dan_so"):
+        BoHopNhat().hop_nhat(giao_dich, pd.DataFrame())
+    with pytest.raises(BangRongError, match = "dan_so"):
+        BoHopNhat().hop_nhat(giao_dich, pd.DataFrame(columns=COT_DAN_SO))
+
+
+def test_chuan_hoa_dan_so_bang_rong() -> None:
+    """chuan_hoa_dan_so voi bang dan so rong phai nem BangRongError."""
+    with pytest.raises(BangRongError):
+        BoHopNhat().chuan_hoa_dan_so(pd.DataFrame())
+    with pytest.raises(BangRongError):
+        BoHopNhat().chuan_hoa_dan_so(pd.DataFrame(columns=COT_DAN_SO))
+
+
+def test_chuan_hoa_dan_so_rong_sau_khi_loc_nam() -> None:
+    """Dan so khong rong nhung khong co dong nao cua nam can loc phai nem BangRongError."""
+    dan_so = NapJson(TEP_DAN_SO).doc()
+    chi_nam_2023 = dan_so[dan_so["calendar_year"].str.startswith("2023")]
+    assert not chi_nam_2023.empty
+
+    with pytest.raises(BangRongError, match="Khong tim thay du lieu dan so"):
+        BoHopNhat().chuan_hoa_dan_so(chi_nam_2023)
+
+    giao_dich = pd.DataFrame({"county_fips_code": ["19113"]})
+    with pytest.raises(BangRongError, match="Khong tim thay du lieu dan so"):
+        BoHopNhat().hop_nhat(giao_dich, chi_nam_2023)
+
+
+# =====================================================================
+# 2. KIEM THU BAT BIEN TINH TAY 
+#
+# Dap so tinh tay tren giao_dich_bat_bien.csv voi cau_hinh.yaml. 
+# thong_ke dem tren bang 'truoc' nguyen ban 7 dong:
+#   ban_ghi_trung      = 1   INV-001 lap hai lan, giong het tung o.
+#   gia_tri_thieu      = 2   'truoc' thieu 3 o (INV-003: store_address, store_city,
+#                            store_zip_code); sau chuan hoa con 1 o thieu vi
+#                            store_zip_code la cot float, khong dien "UNKNOWN".
+#   kieu_sai           = 48  ordered_on 7 o + cot ma: store_no 7, store_zip_code 6,
+#                            county_fips_code 7, category_code 7, vendor_number 7,
+#                            item_no 7.
+#   danh_muc_chuan_hoa = 4   INV-001 (2 dong) x store_name, vendor_name co hai dau
+#                            cach lien nhau.
+# Nhom san pham theo thu tu 7 dong: Vodka, Vodka, Whiskey, Rum, Rum, Liqueurs, Vodka.
+# Hop nhat voi dan so 2024: INV-005 (fips 19999) la dong duy nhat khong khop.
+# =====================================================================
+
+
+def test_thong_ke_lam_sach_bat_bien() -> None:
+    """Doi chieu thong_ke_lam_sach va nhom san pham voi so lieu tinh tay tren tep mau."""
+    truoc = pd.read_csv(TEP_GIAO_DICH)
+    ban_goc = truoc.copy()
+
+    sau = BoLamSach().chuan_hoa_danh_muc(truoc)
+    ket_qua = thong_ke_lam_sach(truoc, sau)
+
+    assert ket_qua == {
+        "gia_tri_thieu": 2,
+        "ban_ghi_trung": 1,
+        "kieu_sai": 48,
+        "danh_muc_chuan_hoa": 4,
+    }
+    assert all(type(gia_tri) is int for gia_tri in ket_qua.values())
+
+    pd.testing.assert_frame_equal(truoc, ban_goc)
+    assert list(sau["nhom_san_pham"]) == [
+        "Vodka",
+        "Vodka",
+        "Whiskey",
+        "Rum",
+        "Rum",
+        "Liqueurs",
+        "Vodka",
+    ]
+
+
+def test_hop_nhat_bat_bien_khoa_khong_khop() -> None:
+    """Ghep 6 giao dich (da bo trung) voi dan so 2024: 5 dong khop, INV-005 khong khop."""
+    sau = BoLamSach().chuan_hoa_danh_muc(pd.read_csv(TEP_GIAO_DICH)).drop_duplicates()
+    dan_so = NapJson(TEP_DAN_SO).doc()
+
+    bo_hop_nhat = BoHopNhat()
+    df_ghep = bo_hop_nhat.hop_nhat(sau, dan_so)
+    dan_theo_don = df_ghep.set_index("invoice_id")["population"]
+
+    assert len(df_ghep) == 6
+    assert bo_hop_nhat.so_dong_khong_khop == 1
+    assert dan_theo_don["INV-001"] == 230500
+    assert dan_theo_don["INV-003"] == 510000
+    assert pd.isna(dan_theo_don["INV-005"])
+
+def test_lam_sach_toan_trinh_bat_bien() -> None:
+    """Kiem thu bat bien cho ham tong lam_sach(df) tren tep mau 7 dong."""
+    truoc = pd.read_csv(TEP_GIAO_DICH)
+    ban_goc = truoc.copy()
+
+    df_sach = lam_sach(truoc)
+
+    # 1. Bang goc khong bi thay doi
+    pd.testing.assert_frame_equal(truoc, ban_goc)
+
+    # 2. Xoa 1 dong trung (INV-001 lap); xoa 2 cot rong 100% 
+    assert len(df_sach) == 6
+    assert "state_bottle_cost" not in df_sach.columns
+    assert "state_bottle_retail" not in df_sach.columns
+    assert "nhom_san_pham" in df_sach.columns
+
+    # 3. Kiem tra chuan hoa ma FIPS (19113.0 -> "19113"), ngay thang va don am
+    don_theo_ma = df_sach.set_index("invoice_id")
+    assert don_theo_ma.loc["INV-001", "county_fips_code"] == "19113"
+    assert pd.api.types.is_datetime64_any_dtype(df_sach["ordered_on"])
+    assert don_theo_ma.loc["RINV-004", "sales_bottles"] == -2
