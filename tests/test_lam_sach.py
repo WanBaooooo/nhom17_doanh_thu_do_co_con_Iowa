@@ -11,7 +11,7 @@ from tieu_thu_iowa.lam_sach import (
     lam_sach,
     thong_ke_lam_sach,
 )
-from tieu_thu_iowa.lop_co_so import BangRongError
+from tieu_thu_iowa.lop_co_so import BangRongError, LoiDuLieuError, ThieuCotError
 from tieu_thu_iowa.nap import NapJson
 
 DU_LIEU_MAU = Path(__file__).parent / "du_lieu_mau"
@@ -182,3 +182,80 @@ def test_lam_sach_toan_trinh_bat_bien() -> None:
     assert don_theo_ma.loc["INV-001", "county_fips_code"] == "19113"
     assert pd.api.types.is_datetime64_any_dtype(df_sach["ordered_on"])
     assert don_theo_ma.loc["RINV-004", "sales_bottles"] == -2
+
+def test_xu_ly_kieu_va_don_am_bang_rong_va_thieu_cot() -> None:
+    bo_lam_sach = BoLamSach()
+    with pytest.raises(BangRongError):
+        bo_lam_sach.xu_ly_kieu_va_don_am(pd.DataFrame())
+
+    df_thieu = pd.DataFrame({"invoice_id": ["INV-001"], "ordered_on": ["2024-10-01"]})
+    with pytest.raises(ThieuCotError):
+        bo_lam_sach.xu_ly_kieu_va_don_am(df_thieu)
+
+
+def test_xu_ly_kieu_va_don_am_ep_kieu_va_gallon() -> None:
+    df_mau = pd.DataFrame(
+        {
+            "invoice_id": ["INV-001", "RINV-002"],
+            "ordered_on": ["2024-10-15", "2024-11-20"],
+            "store_no": [2501.0, 4129.0],
+            "store_zip_code": [52402.0, 50309.0],
+            "county_fips_code": [19113.0, 19153.0],
+            "category_code": [1011100.0, 1031100.0],
+            "vendor_number": [260.0, 434.0],
+            "item_no": [11296.0, 36308.0],
+            "sales_bottles": [12, -3],
+            "sales_dollars": [180.0, -45.0],
+            "sales_liters": [10.0, -2.25],
+            "sales_gallons": [0.0, 0.0],
+        }
+    )
+    ban_goc = df_mau.copy()
+
+    ket_qua = BoLamSach().xu_ly_kieu_va_don_am(df_mau)
+
+    pd.testing.assert_frame_equal(df_mau, ban_goc)
+    assert pd.api.types.is_datetime64_any_dtype(ket_qua["ordered_on"])
+    assert list(ket_qua["store_no"]) == ["2501", "4129"]
+    assert list(ket_qua["store_zip_code"]) == ["52402", "50309"]
+    assert list(ket_qua["county_fips_code"]) == ["19113", "19153"]
+    assert list(ket_qua["category_code"]) == ["1011100", "1031100"]
+    assert list(ket_qua["vendor_number"]) == ["260", "434"]
+    assert list(ket_qua["item_no"]) == ["11296", "36308"]
+    assert pytest.approx(ket_qua.loc[0, "sales_gallons"], rel=1e-7) == 10.0 * 0.264172052
+    assert pytest.approx(ket_qua.loc[1, "sales_gallons"], rel=1e-7) == -2.25 * 0.264172052
+
+
+def test_xu_ly_kieu_va_don_am_co_tra_hang_tren_tep_mau() -> None:
+    truoc = pd.read_csv(TEP_GIAO_DICH)
+    ket_qua = BoLamSach().xu_ly_kieu_va_don_am(truoc)
+
+    assert len(ket_qua) == 7
+    assert "tra_hang" in ket_qua.columns
+    assert ket_qua["tra_hang"].dtype == bool
+
+    theo_ma = ket_qua.set_index("invoice_id")
+    assert bool(theo_ma.loc["RINV-004", "tra_hang"]) is True
+    assert bool(theo_ma.loc["INV-002", "tra_hang"]) is False
+    assert theo_ma.loc["RINV-004", "sales_bottles"] == -2
+    assert theo_ma.loc["RINV-004", "county_fips_code"] == "19153"
+
+
+def test_xu_ly_kieu_va_don_am_ngay_khong_hop_le() -> None:
+    df_loi = pd.DataFrame(
+        {
+            "invoice_id": ["INV-001"],
+            "ordered_on": ["khong-phai-ngay"],
+            "store_no": [2501.0],
+            "store_zip_code": [52402.0],
+            "county_fips_code": [19113.0],
+            "category_code": [1011100.0],
+            "vendor_number": [260.0],
+            "item_no": [11296.0],
+            "sales_bottles": [6],
+            "sales_dollars": [90.0],
+            "sales_liters": [4.5],
+        }
+    )
+    with pytest.raises(LoiDuLieuError, match="ordered_on"):
+        BoLamSach().xu_ly_kieu_va_don_am(df_loi)
