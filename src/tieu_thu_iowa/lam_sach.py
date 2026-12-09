@@ -8,6 +8,7 @@ from .lop_co_so import BangRongError, ThieuCotError, LoiDuLieuError
 
 logger = logging.getLogger(__name__)
 
+
 class BoLamSach:
     """Thuc hien lam sach du lieu giao dich theo 3 nhom khuyet tat."""
 
@@ -26,7 +27,7 @@ class BoLamSach:
         self._cau_hinh = cau_hinh if cau_hinh is not None else CauHinh.tu_tep()
 
     def xu_ly_gia_tri_thieu(self, df: pd.DataFrame) -> pd.DataFrame:
-        """Loai cot rong 100% va tach dong thieu thong tin quan (Khiem phu trach).
+        """Loai cot rong 100%, dien bu dia ly theo store_no va gan UNKNOWN (Khiem phu trach).
 
         Tham so:
             df: bang du lieu giao dich ban dau.
@@ -39,7 +40,80 @@ class BoLamSach:
         """
         if df.empty:
             raise BangRongError("Bang du lieu dau vao rong.")
-        raise NotImplementedError("Khiem hoan thien xu_ly_gia_tri_thieu o Tuan 2.")
+
+        ket_qua = df.copy()
+
+        # 1. Bo 2 cot rong 100% theo cau hinh (state_bottle_cost, state_bottle_retail)
+        #    va cac cot khong bat buoc bi rong toan bo
+        cot_loai_cau_hinh: list[str] = (
+            self._cau_hinh.lay("cot_du_lieu", "cot_rong_can_loai") or []
+        )
+        cot_bat_buoc: set[str] = set(
+            self._cau_hinh.lay("cot_du_lieu", "giao_dich_bat_buoc") or []
+        )
+        cot_can_xoa = [
+            c
+            for c in ket_qua.columns
+            if c in cot_loai_cau_hinh
+            or (ket_qua[c].isna().all() and c not in cot_bat_buoc)
+        ]
+        if cot_can_xoa:
+            ket_qua = ket_qua.drop(columns=cot_can_xoa)
+
+        # 2. Dien bu thong tin dia ly bi thieu theo store_no
+        cot_dia_ly = [
+            "store_address",
+            "store_city",
+            "store_zip_code",
+            "county_fips_code",
+            "county_name",
+        ]
+        cot_dia_ly_co = [c for c in cot_dia_ly if c in ket_qua.columns]
+        so_dien_bu = 0
+
+        if "store_no" in ket_qua.columns and cot_dia_ly_co:
+            khoa_store = (
+                ket_qua["store_no"]
+                .astype("string")
+                .str.strip()
+                .str.replace(r"\.0$", "", regex=True)
+            )
+            tam = ket_qua[cot_dia_ly_co].copy()
+            tam["_khoa_store"] = khoa_store
+            bang_tra = tam.groupby("_khoa_store", dropna=True)[cot_dia_ly_co].first()
+
+            for cot in cot_dia_ly_co:
+                truoc_na = int(ket_qua[cot].isna().sum())
+                gia_tri_bu = khoa_store.map(bang_tra[cot])
+                ket_qua[cot] = ket_qua[cot].fillna(gia_tri_bu)
+                sau_na = int(ket_qua[cot].isna().sum())
+                so_dien_bu += max(0, truoc_na - sau_na)
+
+        # 3. Gan gia tri mac dinh ("UNKNOWN") cho cac o dia ly va chuoi con thieu
+        mac_dinh: str = str(
+            self._cau_hinh.lay("lam_sach", "gia_tri_mac_dinh_thieu") or "UNKNOWN"
+        )
+        cot_chuoi: list[str] = (
+            self._cau_hinh.lay("lam_sach", "cot_chuoi_chuan_hoa") or []
+        )
+        cot_can_gan = list(dict.fromkeys([*cot_dia_ly_co, *cot_chuoi]))
+        so_gan_mac_dinh = 0
+
+        for cot in cot_can_gan:
+            if cot in ket_qua.columns:
+                so_thieu = int(ket_qua[cot].isna().sum())
+                if so_thieu > 0:
+                    ket_qua[cot] = ket_qua[cot].astype("object").fillna(mac_dinh)
+                    so_gan_mac_dinh += so_thieu
+
+        logger.info(
+            "Da xu ly gia tri thieu: bo %d cot rong, dien bu %d o theo store_no, gan '%s' cho %d o.",
+            len(cot_can_xoa),
+            so_dien_bu,
+            mac_dinh,
+            so_gan_mac_dinh,
+        )
+        return ket_qua
 
     def xu_ly_kieu_va_don_am(self, df: pd.DataFrame) -> pd.DataFrame:
         if df.empty:
@@ -98,9 +172,7 @@ class BoLamSach:
                     )
                 ket_qua[cot] = so_ep
 
-        he_so_gallon = float(
-            self._cau_hinh.lay("lam_sach", "he_so_lit_sang_gallon")
-        )
+        he_so_gallon = float(self._cau_hinh.lay("lam_sach", "he_so_lit_sang_gallon"))
         ket_qua["sales_gallons"] = ket_qua["sales_liters"] * he_so_gallon
 
         ma_don = ket_qua["invoice_id"].astype("string").str.strip().str.upper()
@@ -127,9 +199,9 @@ class BoLamSach:
 
     def _chuan_hoa_chuoi(self, df: pd.DataFrame) -> None:
         """Chuan hoa cot chuoi."""
-        gia_tri_mac_dinh : str = self._cau_hinh.lay("lam_sach", "gia_tri_mac_dinh_thieu")
+        gia_tri_mac_dinh: str = self._cau_hinh.lay("lam_sach", "gia_tri_mac_dinh_thieu")
 
-        ds_cot_chuoi : list[str] = self._cau_hinh.lay("lam_sach", "cot_chuoi_chuan_hoa")
+        ds_cot_chuoi: list[str] = self._cau_hinh.lay("lam_sach", "cot_chuoi_chuan_hoa")
         for cot in ds_cot_chuoi:
             if cot in df.columns:
                 chuoi = df[cot].fillna(gia_tri_mac_dinh).astype("string")
@@ -145,18 +217,26 @@ class BoLamSach:
 
         for cot_id, cot_ten in cap_dong_bo:
             if cot_id in df.columns and cot_ten in df.columns:
-                khoa_id = df[cot_id].astype("string").str.strip().str.replace(r"\.0$", "", regex=True)
-                tam = pd.DataFrame({"id": khoa_id, "ten": df[cot_ten]}).dropna(subset=["id"])
+                khoa_id = (
+                    df[cot_id]
+                    .astype("string")
+                    .str.strip()
+                    .str.replace(r"\.0$", "", regex=True)
+                )
+                tam = pd.DataFrame({"id": khoa_id, "ten": df[cot_ten]}).dropna(
+                    subset=["id"]
+                )
                 if tam.empty:
                     continue
 
                 tan_suat = tam.value_counts(subset=["id", "ten"]).reset_index()
 
                 # Bang_mode: Anh xa cot_id -> cot_ten co tan suat lon nhat
-                bang_mode = tan_suat.drop_duplicates(subset=["id"]).set_index("id")["ten"]
+                bang_mode = tan_suat.drop_duplicates(subset=["id"]).set_index("id")[
+                    "ten"
+                ]
 
                 df[cot_ten] = khoa_id.map(bang_mode).fillna(df[cot_ten])
-
 
     def _gan_nhom(self, ten_danh_muc: str) -> str:
         """Gan ten nhom san pham cho tung danh muc"""
@@ -169,7 +249,7 @@ class BoLamSach:
             if any(k in ten_danh_muc for k in ds_tu_khoa):
                 return ten_nhom
         return nhom_mac_dinh
-    
+
     def chuan_hoa_danh_muc(self, df: pd.DataFrame) -> pd.DataFrame:
         """Chuan hoa ten quan va gom 44 category_name ve nhom chinh (Toan phu trach).
 
@@ -189,14 +269,16 @@ class BoLamSach:
         thieu = [c for c in cot_can_co if c not in df.columns]
         if thieu:
             raise ThieuCotError(f"Thieu cot bat buoc: {', '.join(thieu)}")
-        
+
         ket_qua = df.copy()
         self._chuan_hoa_chuoi(ket_qua)
         self._dong_bo(ket_qua)
         ket_qua["nhom_san_pham"] = ket_qua["category_name"].map(self._gan_nhom)
-        logger.info("Da chuan hoa danh muc va phan nhom san pham cho %d dong.", len(ket_qua))
-        
-        return ket_qua   
+        logger.info(
+            "Da chuan hoa danh muc va phan nhom san pham cho %d dong.", len(ket_qua)
+        )
+
+        return ket_qua
 
     def chay(self, df: pd.DataFrame) -> pd.DataFrame:
         """Chay tuan tu cac buoc lam sach tren ban sao cua df.
@@ -238,19 +320,19 @@ class BoLamSach:
         """
         if truoc.empty:
             raise BangRongError("Bang du lieu truoc khi lam sach khong duoc rong.")
-        
+
         # 1. Gia tri thieu: tong so o NA tren cac cot con giu lai o bang truoc
-        cot_rong: list[str] =  self._cau_hinh.lay("cot_du_lieu", "cot_rong_can_loai")
+        cot_rong: list[str] = self._cau_hinh.lay("cot_du_lieu", "cot_rong_can_loai")
         cot_giu: list[str] = [c for c in truoc.columns if c not in cot_rong]
         cot_giu_sau: list[str] = [c for c in cot_giu if c in sau.columns]
         so_gtri_thieu_truoc = int(truoc[cot_giu].isna().sum().sum())
         so_gtri_thieu_sau = int(sau[cot_giu_sau].isna().sum().sum())
         gia_tri_thieu = max(0, so_gtri_thieu_truoc - so_gtri_thieu_sau)
-        
+
         # 2. Ban ghi trung: so dong trung lap hoan toan trong bang truoc
         ban_ghi_trung = int(truoc.duplicated().sum())
-        
-        # 3. Kieu du lieu sai: Tong so o kieu du lieu sai 
+
+        # 3. Kieu du lieu sai: Tong so o kieu du lieu sai
         kieu_sai = 0
         if "ordered_on" in truoc.columns:
             if not pd.api.types.is_datetime64_any_dtype(truoc["ordered_on"]):
@@ -258,21 +340,25 @@ class BoLamSach:
             else:
                 ngay_ep = pd.to_datetime(truoc["ordered_on"], errors="coerce")
                 kieu_sai += int(ngay_ep.isna().sum() - truoc["ordered_on"].isna().sum())
-        
+
         ds_cot_ma: list[str] = self._cau_hinh.lay("lam_sach", "cot_ma_dinh_danh")
         for cot in ds_cot_ma:
             if cot in truoc.columns and not pd.api.types.is_string_dtype(truoc[cot]):
                 kieu_sai += int(truoc[cot].notna().sum())
-        
+
         cot_so = [
-            "pack", "bottle_volume_ml", "sales_bottles", 
-            "sales_dollars", "sales_liters", "sales_gallons"
+            "pack",
+            "bottle_volume_ml",
+            "sales_bottles",
+            "sales_dollars",
+            "sales_liters",
+            "sales_gallons",
         ]
         for cot in cot_so:
             if cot in truoc.columns:
                 so_ep = pd.to_numeric(truoc[cot], errors="coerce")
                 kieu_sai += int(so_ep.isna().sum() - truoc[cot].isna().sum())
-        
+
         # 4. Danh muc chuan hoa: so o chuoi bi thay doi sau khi strip/upper/dong bo
         danh_muc_chuan_hoa = 0
         ds_cot_chuoi: list[str] = self._cau_hinh.lay("lam_sach", "cot_chuoi_chuan_hoa")
@@ -284,14 +370,14 @@ class BoLamSach:
                 co_du_lieu = truoc[cot].notna()
                 goc = truoc.loc[co_du_lieu, cot].astype("string")
                 # da_sua = da_chuan_hoa + da_dong_bo
-                da_sua = bang_tam.loc[co_du_lieu, cot].astype("string") 
+                da_sua = bang_tam.loc[co_du_lieu, cot].astype("string")
                 danh_muc_chuan_hoa += int((goc != da_sua).sum())
-        
+
         return {
             "gia_tri_thieu": gia_tri_thieu,
             "ban_ghi_trung": ban_ghi_trung,
             "kieu_sai": kieu_sai,
-            "danh_muc_chuan_hoa": danh_muc_chuan_hoa
+            "danh_muc_chuan_hoa": danh_muc_chuan_hoa,
         }
 
     def __repr__(self) -> str:
@@ -358,7 +444,7 @@ class BoHopNhat:
         chuoi = cot.astype("string").str.strip()
         chuoi = chuoi.str.replace(r"\.0$", "", regex=True)
         return chuoi.str.zfill(5)
-    
+
     def _kiem_tra_cot(self, df: pd.DataFrame, ds_cot: list[str], ten_bang: str) -> None:
         """Kiem tra bang khong rong va co du cac cot bat buoc.
 
@@ -402,7 +488,7 @@ class BoHopNhat:
 
         nam_loc = int(self._cau_hinh.lay("bo_loc_thoi_gian", "nam_dan_so"))
         df_ds = dan_so.copy()
-        nam_series = pd.to_datetime(df_ds["calendar_year"], errors= "coerce").dt.year
+        nam_series = pd.to_datetime(df_ds["calendar_year"], errors="coerce").dt.year
         df_ds = df_ds[nam_series == nam_loc].copy()
 
         if df_ds.empty:
@@ -419,7 +505,7 @@ class BoHopNhat:
 
         cot_giu = ["county_fips_code", "geographic_name", "population"]
         return df_ds[cot_giu].reset_index(drop=True)
-        
+
     def hop_nhat(
         self,
         giao_dich: pd.DataFrame,
@@ -477,6 +563,7 @@ class BoHopNhat:
             Khong co.
         """
         return f"BoHopNhat(cau_hinh={repr(self._cau_hinh)})"
+
 
 def lam_sach(df: pd.DataFrame) -> pd.DataFrame:
     """Ham cong khai lam sach du lieu theo muc 5.2.
