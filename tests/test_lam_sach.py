@@ -29,11 +29,11 @@ COT_DAN_SO = ["county_fips_code", "geographic_name", "calendar_year", "populatio
 
 def test_lam_sach_bang_rong() -> None:
     """lam_sach voi bang rong (khong cot, hoac chi co tieu de) phai nem BangRongError."""
-    with pytest.raises(BangRongError, match = "Khong the lam sach bang du lieu rong."):
+    with pytest.raises(BangRongError, match="Khong the lam sach bang du lieu rong."):
         lam_sach(pd.DataFrame())
 
     cot = list(pd.read_csv(TEP_GIAO_DICH, nrows=0).columns)
-    with pytest.raises(BangRongError, match = "Khong the lam sach bang du lieu rong."):
+    with pytest.raises(BangRongError, match="Khong the lam sach bang du lieu rong."):
         lam_sach(pd.DataFrame(columns=cot))
 
 
@@ -59,21 +59,21 @@ def test_chuan_hoa_danh_muc_bang_rong() -> None:
         BoLamSach().chuan_hoa_danh_muc(pd.DataFrame(columns=cot))
 
 
-def test_hop_nhat_giao_dich_rong() -> None: 
+def test_hop_nhat_giao_dich_rong() -> None:
     """hop_nhat voi bang giao dich rong phai nem BangRongError."""
     dan_so = NapJson(TEP_DAN_SO).doc()
-    with pytest.raises(BangRongError, match = "giao_dich"):
+    with pytest.raises(BangRongError, match="giao_dich"):
         BoHopNhat().hop_nhat(pd.DataFrame(), dan_so)
-    with pytest.raises(BangRongError, match = "giao_dich"):
+    with pytest.raises(BangRongError, match="giao_dich"):
         BoHopNhat().hop_nhat(pd.DataFrame(columns=["county_fips_code"]), dan_so)
 
 
 def test_hop_nhat_dan_so_rong() -> None:
     """hop_nhat voi bang dan so rong phai nem BangRongError."""
     giao_dich = pd.DataFrame({"county_fips_code": ["19153"]})
-    with pytest.raises(BangRongError, match = "dan_so"):
+    with pytest.raises(BangRongError, match="dan_so"):
         BoHopNhat().hop_nhat(giao_dich, pd.DataFrame())
-    with pytest.raises(BangRongError, match = "dan_so"):
+    with pytest.raises(BangRongError, match="dan_so"):
         BoHopNhat().hop_nhat(giao_dich, pd.DataFrame(columns=COT_DAN_SO))
 
 
@@ -100,9 +100,9 @@ def test_chuan_hoa_dan_so_rong_sau_khi_loc_nam() -> None:
 
 
 # =====================================================================
-# 2. KIEM THU BAT BIEN TINH TAY 
+# 2. KIEM THU BAT BIEN TINH TAY
 #
-# Dap so tinh tay tren giao_dich_bat_bien.csv voi cau_hinh.yaml. 
+# Dap so tinh tay tren giao_dich_bat_bien.csv voi cau_hinh.yaml.
 # thong_ke dem tren bang 'truoc' nguyen ban 7 dong:
 #   ban_ghi_trung      = 1   INV-001 lap hai lan, giong het tung o.
 #   gia_tri_thieu      = 2   'truoc' thieu 3 o (INV-003: store_address, store_city,
@@ -161,6 +161,7 @@ def test_hop_nhat_bat_bien_khoa_khong_khop() -> None:
     assert dan_theo_don["INV-003"] == 510000
     assert pd.isna(dan_theo_don["INV-005"])
 
+
 def test_lam_sach_toan_trinh_bat_bien() -> None:
     """Kiem thu bat bien cho ham tong lam_sach(df) tren tep mau 7 dong."""
     truoc = pd.read_csv(TEP_GIAO_DICH)
@@ -171,7 +172,7 @@ def test_lam_sach_toan_trinh_bat_bien() -> None:
     # 1. Bang goc khong bi thay doi
     pd.testing.assert_frame_equal(truoc, ban_goc)
 
-    # 2. Xoa 1 dong trung (INV-001 lap); xoa 2 cot rong 100% 
+    # 2. Xoa 1 dong trung (INV-001 lap); xoa 2 cot rong 100%
     assert len(df_sach) == 6
     assert "state_bottle_cost" not in df_sach.columns
     assert "state_bottle_retail" not in df_sach.columns
@@ -182,6 +183,7 @@ def test_lam_sach_toan_trinh_bat_bien() -> None:
     assert don_theo_ma.loc["INV-001", "county_fips_code"] == "19113"
     assert pd.api.types.is_datetime64_any_dtype(df_sach["ordered_on"])
     assert don_theo_ma.loc["RINV-004", "sales_bottles"] == -2
+
 
 def test_xu_ly_kieu_va_don_am_bang_rong_va_thieu_cot() -> None:
     bo_lam_sach = BoLamSach()
@@ -222,8 +224,12 @@ def test_xu_ly_kieu_va_don_am_ep_kieu_va_gallon() -> None:
     assert list(ket_qua["category_code"]) == ["1011100", "1031100"]
     assert list(ket_qua["vendor_number"]) == ["260", "434"]
     assert list(ket_qua["item_no"]) == ["11296", "36308"]
-    assert pytest.approx(ket_qua.loc[0, "sales_gallons"], rel=1e-7) == 10.0 * 0.264172052
-    assert pytest.approx(ket_qua.loc[1, "sales_gallons"], rel=1e-7) == -2.25 * 0.264172052
+    assert (
+        pytest.approx(ket_qua.loc[0, "sales_gallons"], rel=1e-7) == 10.0 * 0.264172052
+    )
+    assert (
+        pytest.approx(ket_qua.loc[1, "sales_gallons"], rel=1e-7) == -2.25 * 0.264172052
+    )
 
 
 def test_xu_ly_kieu_va_don_am_co_tra_hang_tren_tep_mau() -> None:
@@ -259,3 +265,47 @@ def test_xu_ly_kieu_va_don_am_ngay_khong_hop_le() -> None:
     )
     with pytest.raises(LoiDuLieuError, match="ordered_on"):
         BoLamSach().xu_ly_kieu_va_don_am(df_loi)
+
+
+# =====================================================================
+# 3. CA BIEN COT TOAN GIA TRI THIEU & XU LY GIA TRI THIEU (KHIEM)
+# =====================================================================
+
+
+def test_xu_ly_gia_tri_thieu_bang_rong() -> None:
+    """xu_ly_gia_tri_thieu voi bang rong phai nem BangRongError."""
+    bo_lam_sach = BoLamSach()
+    with pytest.raises(BangRongError):
+        bo_lam_sach.xu_ly_gia_tri_thieu(pd.DataFrame())
+
+
+def test_xu_ly_cot_toan_gia_tri_thieu() -> None:
+    """Kiem tra ca bien cot toan gia tri thieu, dien bu theo store_no va gan UNKNOWN."""
+    bo_lam_sach = BoLamSach()
+    df_mau = pd.DataFrame(
+        {
+            "store_no": ["1001", "1001", "1002"],
+            "county_name": ["POLK", None, None],
+            "county_fips_code": ["19153", None, None],
+            "state_bottle_cost": [None, None, None],
+            "state_bottle_retail": [None, None, None],
+        }
+    )
+    ban_goc = df_mau.copy()
+
+    ket_qua = bo_lam_sach.xu_ly_gia_tri_thieu(df_mau)
+
+    # 1. Khong lam thay doi bang goc
+    pd.testing.assert_frame_equal(df_mau, ban_goc)
+
+    # 2. Loai bo 2 cot rong 100%
+    assert "state_bottle_cost" not in ket_qua.columns
+    assert "state_bottle_retail" not in ket_qua.columns
+
+    # 3. Dien bu dong 1 theo store_no = 1001
+    assert ket_qua.loc[1, "county_name"] == "POLK"
+    assert ket_qua.loc[1, "county_fips_code"] == "19153"
+
+    # 4. Gan UNKNOWN cho dong 2 (store_no = 1002 khong co thong tin dia ly)
+    assert ket_qua.loc[2, "county_name"] == "UNKNOWN"
+    assert ket_qua.loc[2, "county_fips_code"] == "UNKNOWN"
