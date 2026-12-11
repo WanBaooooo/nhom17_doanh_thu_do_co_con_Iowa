@@ -287,16 +287,27 @@ class BoLamSach:
             df: bang du lieu tho dau vao (khong bi sua truc tiep).
 
         Tra ve:
-            Bang du lieu da duoc lam sach.
+            Bang du lieu da duoc lam sach va loc theo khoang thoi gian cau hinh.
 
         Ngoai le:
-            BangRongError: khi df rong.
+            BangRongError: khi df rong hoac khong co dong nao trong khoang loc.
         """
         if df.empty:
             raise BangRongError("Khong the lam sach bang du lieu rong.")
         ket_qua = df.copy()
         ket_qua = self.xu_ly_gia_tri_thieu(ket_qua)
         ket_qua = self.xu_ly_kieu_va_don_am(ket_qua)
+
+        ngay_bd = pd.Timestamp(self._cau_hinh.lay("bo_loc_thoi_gian", "ngay_bat_dau"))
+        ngay_kt = pd.Timestamp(self._cau_hinh.lay("bo_loc_thoi_gian", "ngay_ket_thuc"))
+        ket_qua = ket_qua[
+            (ket_qua["ordered_on"] >= ngay_bd) & (ket_qua["ordered_on"] <= ngay_kt)
+        ].copy()
+        if ket_qua.empty:
+            raise BangRongError(
+                f"Khong co giao dich nao trong khoang {ngay_bd.date()} den {ngay_kt.date()}."
+            )
+
         ket_qua = self.chuan_hoa_danh_muc(ket_qua)
         return ket_qua.drop_duplicates().reset_index(drop=True)
 

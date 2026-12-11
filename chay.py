@@ -149,7 +149,7 @@ def giai_doan_phan_tich(
             },
         }
 
-    du_an = cau_hinh.lay("du_an") or {}
+    du_an = cau_hinh.du_lieu.get("du_an", {})
     thu_muc_hinh = Path(cau_hinh.lay("duong_dan", "thu_muc_hinh"))
     ds_hinh_hien_co = (
         sorted(p.as_posix() for p in thu_muc_hinh.glob("*.png"))
