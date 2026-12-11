@@ -499,7 +499,15 @@ class BoHopNhat:
 
         nam_loc = int(self._cau_hinh.lay("bo_loc_thoi_gian", "nam_dan_so"))
         df_ds = dan_so.copy()
-        nam_series = pd.to_datetime(df_ds["calendar_year"], errors="coerce").dt.year
+        nam_series = pd.to_numeric(df_ds["calendar_year"], errors="coerce")
+        thieu_nam = nam_series.isna()
+        if thieu_nam.any():
+            nam_tu_ngay = pd.to_datetime(
+                df_ds.loc[thieu_nam, "calendar_year"].astype("string"),
+                errors="coerce"
+            ).dt.year
+            nam_series = nam_series.fillna(nam_tu_ngay)
+
         df_ds = df_ds[nam_series == nam_loc].copy()
 
         if df_ds.empty:
