@@ -173,7 +173,8 @@ def test_lam_sach_toan_trinh_bat_bien() -> None:
     pd.testing.assert_frame_equal(truoc, ban_goc)
 
     # 2. Xoa 1 dong trung (INV-001 lap); xoa 2 cot rong 100%
-    assert len(df_sach) == 6
+    assert len(df_sach) == 5
+    assert "INV-006" not in df_sach["invoice_id"].values
     assert "state_bottle_cost" not in df_sach.columns
     assert "state_bottle_retail" not in df_sach.columns
     assert "nhom_san_pham" in df_sach.columns
