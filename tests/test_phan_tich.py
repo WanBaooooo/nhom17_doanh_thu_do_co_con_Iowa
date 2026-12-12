@@ -2,7 +2,9 @@ from pathlib import Path
 
 import pandas as pd
 import pytest
+import yaml
 
+from tieu_thu_iowa.cau_hinh import CauHinh
 from tieu_thu_iowa.lop_co_so import BangRongError, LoiDuLieuError, ThieuCotError
 from tieu_thu_iowa.phan_tich import BoPhanTich, tong_hop, tra_loi_cau_hoi
 
@@ -38,23 +40,7 @@ def tao_du_lieu_mau_phan_tich() -> pd.DataFrame:
     )
 
 
-def test_bo_phan_tich_bang_rong_va_getitem() -> None:
-    with pytest.raises(BangRongError):
-        BoPhanTich(pd.DataFrame())
-
-    df = tao_du_lieu_mau_phan_tich()
-    bo_pt = BoPhanTich(df)
-
-    assert bo_pt.so_dong == 7
-    assert list(bo_pt["county_fips_code"]) == list(df["county_fips_code"])
-    sub = bo_pt[["county_name", "sales_dollars"]]
-    assert list(sub.columns) == ["county_name", "sales_dollars"]
-
-    with pytest.raises(ThieuCotError):
-        _ = bo_pt["cot_khong_ton_tai"]
-
-
-def test_tong_hop_theo_danh_muc_va_thieu_cot() -> None:
+def test_tong_hop_theo_danh_muc_chuan() -> None:
     df = tao_du_lieu_mau_phan_tich()
     ket_qua = tong_hop(df, ["nhom_san_pham"])
 
@@ -65,8 +51,17 @@ def test_tong_hop_theo_danh_muc_va_thieu_cot() -> None:
     assert pytest.approx(vodka["tong_doanh_thu_usd"]) == 29350.0
     assert pytest.approx(vodka["trung_vi_don_usd"]) == 9200.0
 
+
+def test_tong_hop_thieu_cot_hoac_bien_rong() -> None:
+    df = tao_du_lieu_mau_phan_tich()
     with pytest.raises(ThieuCotError):
-        tong_hop(df, ["cot_sai"])
+        tong_hop(df, ["cot_khong_ton_tai"])
+
+    with pytest.raises(ThieuCotError):
+        tong_hop(df, [])
+
+    with pytest.raises(BangRongError):
+        tong_hop(pd.DataFrame(), ["nhom_san_pham"])
 
 
 def test_tra_loi_cau_hoi_chi_so_1000_dan_va_top5() -> None:
@@ -91,7 +86,46 @@ def test_tra_loi_cau_hoi_chi_so_1000_dan_va_top5() -> None:
     assert pytest.approx(so_sanh["toan_bang_so_chai_1000_dan"]) == 2.42
 
 
-def test_xuat_bang_csv_va_dan_so_khong_hop_le(tmp_path: Path) -> None:
+def test_tra_loi_cau_hoi_bien_trung_fips_va_dan_so_khong_hop_le() -> None:
+    df = tao_du_lieu_mau_phan_tich()
+    df.loc[1, "county_name"] = "POLK COUNTY"
+    ket_qua = tra_loi_cau_hoi(df)
+
+    assert ket_qua["so_quan_phan_tich"] == 6
+    assert ket_qua["quan_cao_nhat"] == "POLK"
+    assert pytest.approx(ket_qua["doanh_thu_1000_dan_cao_nhat_usd"]) == 60.0
+
+    df_dan_so_0 = df.copy()
+    df_dan_so_0["population"] = 0
+    with pytest.raises(LoiDuLieuError):
+        tra_loi_cau_hoi(df_dan_so_0)
+
+
+def test_bo_phan_tich_getitem_va_cau_hinh_tuy_chinh(tmp_path: Path) -> None:
+    du_lieu_ch = yaml.safe_load(Path("cau_hinh.yaml").read_text(encoding="utf-8"))
+    du_lieu_ch["phan_tich"] = {"don_vi_dan_so": 100, "top_n_quan": 2}
+
+    tep_yaml = tmp_path / "cau_hinh_test.yaml"
+    tep_yaml.write_text(yaml.safe_dump(du_lieu_ch, allow_unicode=True), encoding="utf-8")
+
+    cau_hinh = CauHinh.tu_tep(tep_yaml)
+    df = tao_du_lieu_mau_phan_tich()
+    bo_pt = BoPhanTich(df, cau_hinh=cau_hinh)
+
+    assert bo_pt.so_dong == 7
+    assert list(bo_pt["county_fips_code"]) == list(df["county_fips_code"])
+    sub = bo_pt[["county_name", "sales_dollars"]]
+    assert list(sub.columns) == ["county_name", "sales_dollars"]
+
+    with pytest.raises(ThieuCotError):
+        _ = bo_pt["cot_sai"]
+
+    kq = bo_pt.tra_loi_cau_hoi()
+    assert len(kq["top_5_quan"]) == 2
+    assert pytest.approx(kq["doanh_thu_1000_dan_cao_nhat_usd"]) == 6.0
+
+
+def test_xuat_bang_csv_xuat_du_3_tep(tmp_path: Path) -> None:
     df = tao_du_lieu_mau_phan_tich()
     bo_pt = BoPhanTich(df)
     ds_tep = bo_pt.xuat_bang_csv(tmp_path)
@@ -106,8 +140,3 @@ def test_xuat_bang_csv_va_dan_so_khong_hop_le(tmp_path: Path) -> None:
 
     b3 = pd.read_csv(tmp_path / "b3_top5_quan_vs_toan_bang.csv")
     assert len(b3) == 2
-
-    df_dan_so_0 = df.copy()
-    df_dan_so_0["population"] = 0
-    with pytest.raises(LoiDuLieuError):
-        BoPhanTich(df_dan_so_0).tra_loi_cau_hoi()
