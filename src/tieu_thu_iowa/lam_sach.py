@@ -116,6 +116,21 @@ class BoLamSach:
         return ket_qua
 
     def xu_ly_kieu_va_don_am(self, df: pd.DataFrame) -> pd.DataFrame:
+        """Ep kieu ngay thang, ma dinh danh, cot so, tinh gallon va xu ly don tra hang (Tri phu trach).
+
+        Tham so:
+            df: bang du lieu giao dich da xu ly gia tri thieu.
+
+        Tra ve:
+            Ban sao DataFrame da ep dung kieu du lieu, co cot co tra hang
+            va da loc bo don am neu cau hinh khong giu lai.
+
+        Ngoai le:
+            BangRongError: khi bang du lieu dau vao rong.
+            ThieuCotError: khi bang thieu cot bat buoc hoac cot ma dinh danh.
+            LoiDuLieuError: khi gia tri ngay o cot ordered_on hoac gia tri o cac cot so khong hop le.
+        """
+        
         if df.empty:
             raise BangRongError("Bang du lieu dau vao rong.")
 
