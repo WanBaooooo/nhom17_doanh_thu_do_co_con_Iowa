@@ -22,10 +22,21 @@ from tieu_thu_iowa.phan_tich import BoPhanTich
 
 
 class LoiChayChuongTrinhError(LoiDuAnError):
-    pass
+    """Ngoai le phat ra khi thieu du lieu trung gian hoac loi dieu phoi CLI."""
 
 
 def thiet_lap_nhat_ky(tep_log: Path) -> logging.Logger:
+    """Khoi tao logger ghi nhat ky chay vao tep cau hinh.
+
+    Tham so:
+        tep_log: duong dan tep nhat ky (ket_qua/nhat_ky.log).
+
+    Tra ve:
+        Doi tuong logging.Logger da gan FileHandler.
+
+    Ngoai le:
+        Khong co.
+    """
     tep_log.parent.mkdir(parents=True, exist_ok=True)
     logger = logging.getLogger("tieu_thu_iowa")
     logger.setLevel(logging.INFO)
@@ -39,6 +50,18 @@ def thiet_lap_nhat_ky(tep_log: Path) -> logging.Logger:
 
 
 def giai_doan_nap(cau_hinh: CauHinh, logger: logging.Logger) -> None:
+    """Chay giai doan nap du lieu tho tu CSV va JSON sang thu muc trung gian.
+
+    Tham so:
+        cau_hinh: doi tuong CauHinh cua du an.
+        logger: logger ghi nhat ky thuc thi.
+
+    Tra ve:
+        Khong tra ve gia tri.
+
+    Ngoai le:
+        LoiDuLieuError: khi khong doc duoc tep nguon.
+    """
     nguon_giao_dich = Path(cau_hinh.lay("duong_dan", "thu_muc_giao_dich_tho"))
     nguon_dan_so = Path(cau_hinh.lay("duong_dan", "tep_dan_so_tho"))
     thu_muc_trung_gian = Path(cau_hinh.lay("duong_dan", "thu_muc_trung_gian"))
@@ -60,6 +83,18 @@ def giai_doan_nap(cau_hinh: CauHinh, logger: logging.Logger) -> None:
 
 
 def giai_doan_lam_sach(cau_hinh: CauHinh, logger: logging.Logger) -> None:
+    """Chay giai doan lam sach, hop nhat dan so va luu thong ke khuyet tat.
+
+    Tham so:
+        cau_hinh: doi tuong CauHinh cua du an.
+        logger: logger ghi nhat ky thuc thi.
+
+    Tra ve:
+        Khong tra ve gia tri.
+
+    Ngoai le:
+        LoiChayChuongTrinhError: khi chua co du lieu trung gian tu giai doan nap.
+    """
     thu_muc_trung_gian = Path(cau_hinh.lay("duong_dan", "thu_muc_trung_gian"))
     thu_muc_sach = Path(cau_hinh.lay("duong_dan", "thu_muc_sach"))
     thu_muc_sach.mkdir(parents=True, exist_ok=True)
@@ -114,6 +149,19 @@ def giai_doan_phan_tich(
     logger: logging.Logger,
     thoi_gian_bat_dau: float,
 ) -> None:
+    """Chay giai doan phan tich, xuat 3 bang CSV va ghi ket_qua/tom_tat.json.
+
+    Tham so:
+        cau_hinh: doi tuong CauHinh cua du an.
+        logger: logger ghi nhat ky thuc thi.
+        thoi_gian_bat_dau: moc thoi gian bat dau chay chuong trinh (giay).
+
+    Tra ve:
+        Khong tra ve gia tri.
+
+    Ngoai le:
+        LoiChayChuongTrinhError: khi chua co tep du_lieu_sach.parquet.
+    """
     thu_muc_trung_gian = Path(cau_hinh.lay("duong_dan", "thu_muc_trung_gian"))
     thu_muc_sach = Path(cau_hinh.lay("duong_dan", "thu_muc_sach"))
     thu_muc_bang = Path(cau_hinh.lay("duong_dan", "thu_muc_bang"))
@@ -179,7 +227,7 @@ def giai_doan_phan_tich(
         "ket_qua": ket_qua_chinh,
         "hinh": ds_hinh_hien_co,
         "bang": [p.as_posix() for p in ds_bang],
-        "seed": int(du_an.get("seed", 20262)),
+        "seed": int(du_an.get("seed", 202617)),
         "phien_ban_python": platform.python_version(),
         "thoi_gian_chay_giay": round(time.perf_counter() - thoi_gian_bat_dau, 2),
     }
@@ -200,6 +248,19 @@ def giai_doan_bieu_do(
     logger: logging.Logger,
     thoi_gian_bat_dau: float,
 ) -> None:
+    """Chay giai doan ve bieu do PNG va cap nhat danh sach hinh trong tom_tat.json.
+
+    Tham so:
+        cau_hinh: doi tuong CauHinh cua du an.
+        logger: logger ghi nhat ky thuc thi.
+        thoi_gian_bat_dau: moc thoi gian bat dau chay chuong trinh (giay).
+
+    Tra ve:
+        Khong tra ve gia tri.
+
+    Ngoai le:
+        LoiChayChuongTrinhError: khi chua co tep du_lieu_sach.parquet.
+    """
     thu_muc_sach = Path(cau_hinh.lay("duong_dan", "thu_muc_sach"))
     thu_muc_hinh = Path(cau_hinh.lay("duong_dan", "thu_muc_hinh"))
     tep_tom_tat = Path(cau_hinh.lay("duong_dan", "tep_tom_tat"))
@@ -213,7 +274,7 @@ def giai_doan_bieu_do(
 
     df_sach = pd.read_parquet(tep_sach)
     logger.info("Bat dau giai doan: bieu-do | So dong vao: %d", len(df_sach))
-    ds_hinh = ve_bieu_do(df_sach, thu_muc_hinh)
+    ds_hinh = ve_bieu_do(df_sach, thu_muc_hinh, cau_hinh=cau_hinh)
 
     if tep_tom_tat.is_file():
         with open(tep_tom_tat, "r", encoding="utf-8") as f:
@@ -228,6 +289,17 @@ def giai_doan_bieu_do(
 
 
 def main() -> int:
+    """Phan tich doi so dong lenh va dieu phoi cac giai doan xu ly.
+
+    Tham so:
+        Khong co.
+
+    Tra ve:
+        Ma thoat 0 neu thanh cong, 1 neu co ngoai le.
+
+    Ngoai le:
+        Khong co (bat va ghi thong bao loi ra stderr).
+    """
     parser = argparse.ArgumentParser(
         description="Chuong trinh phan tich tieu thu do uong co con bang Iowa."
     )

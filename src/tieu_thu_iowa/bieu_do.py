@@ -1,5 +1,3 @@
-"""Lop va ham ve bieu do truc quan hoa ket qua phan tich."""
-
 from pathlib import Path
 
 import matplotlib
@@ -400,11 +398,10 @@ class BoVeBieuDo:
         top_n = int(self._cau_hinh.lay("phan_tich", "top_n_quan"))
         ds_fips_top = set(bang_quan.head(top_n)["county_fips_code"].astype(str))
 
-        df_hop_le = df.dropna(subset=["population"]).copy()
-        df_hop_le = df_hop_le[df_hop_le["population"] > 0]
-        df_hop_le["county_fips_code"] = df_hop_le["county_fips_code"].astype(str)
+        df_toan_bang = df.copy()
+        df_toan_bang["county_fips_code"] = df_toan_bang["county_fips_code"].astype(str)
 
-        dt_toan_bang = df_hop_le.groupby(cot_nhom)["sales_dollars"].sum()
+        dt_toan_bang = df_toan_bang.groupby(cot_nhom)["sales_dollars"].sum()
         tong_toan_bang = float(dt_toan_bang.sum())
         ty_trong_bang = (
             (dt_toan_bang / tong_toan_bang * 100.0)
@@ -412,7 +409,7 @@ class BoVeBieuDo:
             else dt_toan_bang * 0.0
         )
 
-        df_top = df_hop_le[df_hop_le["county_fips_code"].isin(ds_fips_top)]
+        df_top = df_toan_bang[df_toan_bang["county_fips_code"].isin(ds_fips_top)]
         dt_top = df_top.groupby(cot_nhom)["sales_dollars"].sum()
         tong_top = float(dt_top.sum())
         ty_trong_top = (
