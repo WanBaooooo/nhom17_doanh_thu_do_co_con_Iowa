@@ -1,4 +1,4 @@
-"""Kiem thu ca bien bang rong va kiem thu bat bien tinh tay cho mo-dun lam_sach."""
+"""Kiem thu don vi, ca bien va kiem thu bat bien tinh tay cho mo-dun lam_sach."""
 
 from pathlib import Path
 
@@ -22,7 +22,7 @@ COT_DAN_SO = ["county_fips_code", "geographic_name", "calendar_year", "populatio
 
 
 # =====================================================================
-# 1. CA BIEN BANG RONG (MUC 5.5)
+# 1. CA BIEN BANG RONG (Toan phu trach)
 # Moi ham nhan bang rong deu phai nem BangRongError, khong tra ve ket qua im lang.
 # =====================================================================
 
@@ -100,7 +100,7 @@ def test_chuan_hoa_dan_so_rong_sau_khi_loc_nam() -> None:
 
 
 # =====================================================================
-# 2. KIEM THU BAT BIEN TINH TAY
+# 2. KIEM THU BAT BIEN TINH TAY (Toan phu trach)
 #
 # Dap so tinh tay tren giao_dich_bat_bien.csv voi cau_hinh.yaml.
 # thong_ke dem tren bang 'truoc' nguyen ban 7 dong:
@@ -185,6 +185,7 @@ def test_lam_sach_toan_trinh_bat_bien() -> None:
     assert pd.api.types.is_datetime64_any_dtype(df_sach["ordered_on"])
     assert don_theo_ma.loc["RINV-004", "sales_bottles"] == -2
 
+# ==============================================================
 
 def test_xu_ly_kieu_va_don_am_bang_rong_va_thieu_cot() -> None:
     bo_lam_sach = BoLamSach()

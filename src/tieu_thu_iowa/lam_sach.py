@@ -116,6 +116,21 @@ class BoLamSach:
         return ket_qua
 
     def xu_ly_kieu_va_don_am(self, df: pd.DataFrame) -> pd.DataFrame:
+        """Ep kieu ngay thang, ma dinh danh, cot so, tinh gallon va xu ly don tra hang (Tri phu trach).
+
+        Tham so:
+            df: bang du lieu giao dich da xu ly gia tri thieu.
+
+        Tra ve:
+            Ban sao DataFrame da ep dung kieu du lieu, co cot co tra hang
+            va da loc bo don am neu cau hinh khong giu lai.
+
+        Ngoai le:
+            BangRongError: khi bang du lieu dau vao rong.
+            ThieuCotError: khi bang thieu cot bat buoc hoac cot ma dinh danh.
+            LoiDuLieuError: khi gia tri ngay o cot ordered_on hoac gia tri o cac cot so khong hop le.
+        """
+        
         if df.empty:
             raise BangRongError("Bang du lieu dau vao rong.")
 
@@ -499,7 +514,15 @@ class BoHopNhat:
 
         nam_loc = int(self._cau_hinh.lay("bo_loc_thoi_gian", "nam_dan_so"))
         df_ds = dan_so.copy()
-        nam_series = pd.to_datetime(df_ds["calendar_year"], errors="coerce").dt.year
+        nam_series = pd.to_numeric(df_ds["calendar_year"], errors="coerce")
+        thieu_nam = nam_series.isna()
+        if thieu_nam.any():
+            nam_tu_ngay = pd.to_datetime(
+                df_ds.loc[thieu_nam, "calendar_year"].astype("string"),
+                errors="coerce"
+            ).dt.year
+            nam_series = nam_series.fillna(nam_tu_ngay)
+
         df_ds = df_ds[nam_series == nam_loc].copy()
 
         if df_ds.empty:
