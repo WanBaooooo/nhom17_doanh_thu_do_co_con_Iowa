@@ -6,7 +6,7 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from tieu_thu_iowa.cau_hinh import CauHinh
+
 from tieu_thu_iowa.lop_co_so import BangRongError, LoiDuLieuError, ThieuCotError
 from tieu_thu_iowa.nap import NapCsv, NapJson, nap_du_lieu
 
@@ -108,30 +108,28 @@ def test_nap_json_rong_bao_loi(tmp_path: Path) -> None:
         bo_nap.doc()
 
 
-def test_nap_du_lieu_tu_cau_hinh() -> None:
-    """Ham nap_du_lieu tra ve cap (df_giao_dich, df_dan_so) khi truyen CauHinh."""
-    cau_hinh = CauHinh(
-        {
-            "du_an": {"nhom": "17", "seed": 202617},
-            "duong_dan": {
-                "thu_muc_giao_dich_tho": str(TEP_CSV_MAU),
-                "tep_dan_so_tho": str(TEP_JSON_MAU),
-            },
-            "bo_loc_thoi_gian": {
-                "ngay_bat_dau": "2024-10-01",
-                "ngay_ket_thuc": "2024-12-31",
-                "nam_dan_so": 2024,
-            },
-            "cot_du_lieu": {
-                "giao_dich_bat_buoc": ["invoice_id", "ordered_on", "sales_dollars"],
-                "dan_so_bat_buoc": ["county_fips_code", "calendar_year", "population"],
-            },
-            "lam_sach": {},
-            "phan_tich": {},
-            "bieu_do": {"dpi": 150},
-        }
-    )
+def test_nap_du_lieu_csv_va_json() -> None:
+    """Ham nap_du_lieu tra ve DataFrame khi truyen duong dan CSV va JSON hop le."""
+    df_gd = nap_du_lieu(duong_dan=TEP_CSV_MAU)
+    df_ds = nap_du_lieu(duong_dan=TEP_JSON_MAU)
 
-    df_gd, df_ds = nap_du_lieu(cau_hinh)
     assert isinstance(df_gd, pd.DataFrame) and not df_gd.empty
     assert isinstance(df_ds, pd.DataFrame) and not df_ds.empty
+
+
+def test_nap_du_lieu_thieu_cot(tmp_path: Path) -> None:
+    """Test bien: nap_du_lieu nem ThieuCotError khi tep CSV thieu cot bat buoc."""
+    tep_loi = tmp_path / "thieu_cot.csv"
+    tep_loi.write_text("invoice_id,ordered_on\nINV-01,2024-10-10\n", encoding="utf-8")
+
+    with pytest.raises(ThieuCotError):
+        nap_du_lieu(tep_loi)
+
+
+def test_nap_du_lieu_dinh_dang_khong_ho_tro(tmp_path: Path) -> None:
+    """Test bien: nap_du_lieu nem LoiDuLieuError khi truyen tep khong phai CSV/JSON."""
+    tep_yaml = tmp_path / "cau_hinh.yaml"
+    tep_yaml.write_text("nam_dan_so: 2024\n", encoding="utf-8")
+
+    with pytest.raises(LoiDuLieuError):
+        nap_du_lieu(tep_yaml)
