@@ -5,7 +5,6 @@ import matplotlib
 matplotlib.use("Agg")
 
 from matplotlib.lines import Line2D
-from matplotlib.patches import Patch
 import matplotlib.pyplot as plt
 import matplotlib.ticker as mticker
 import numpy as np
@@ -21,6 +20,8 @@ class BoVeBieuDo:
 
     MAU_CHINH = "#1B4F72"
     MAU_PHU = "#2E86C1"
+    MAU_XANH_NGOC = "#117A65"
+    MAU_NEN_NGOC = "#48C9B0"
     MAU_NHAN = "#D35400"
     MAU_THAP = "#C0392B"
     MAU_XAM = "#7F8C8D"
@@ -89,6 +90,100 @@ class BoVeBieuDo:
         ax.spines["bottom"].set_color("#5D6D7E")
         ax.tick_params(colors="#2C3E50", labelsize=9.5)
 
+    @staticmethod
+    def _lam_tron_tong_100(
+        ty_trong: np.ndarray,
+        so_chu_so: int = 1,
+    ) -> np.ndarray:
+        """Lam tron mang ty trong phan tram sao cho tong chinh xac bang 100%.
+
+        Su dung phuong phap so du lon nhat (Largest Remainder / Hamilton) de
+        tranh sai so cong don 99.9% hoac 100.1% khi hien thi nhan phan tram.
+
+        Tham so:
+            ty_trong: mang numpy chua cac gia tri phan tram (tong ~100).
+            so_chu_so: so chu so thap phan can giu lai (mac dinh 1).
+
+        Tra ve:
+            Mang numpy da lam tron co tong bang dung 100.0 (hoac toan 0 neu rong).
+
+        Ngoai le:
+            Khong co.
+        """
+        gia_tri = np.asarray(ty_trong, dtype=float)
+        if gia_tri.size == 0 or float(gia_tri.sum()) <= 0.0:
+            return np.zeros_like(gia_tri, dtype=float)
+
+        he_so = 10**so_chu_so
+        tong_muc_tieu = 100 * he_so
+        chuan_hoa = gia_tri / float(gia_tri.sum()) * tong_muc_tieu
+        phan_nguyen = np.floor(chuan_hoa).astype(int)
+        phan_du = chuan_hoa - phan_nguyen
+
+        so_don_vi_thieu = int(tong_muc_tieu - int(phan_nguyen.sum()))
+        if so_don_vi_thieu > 0:
+            chi_so_tang = np.argsort(-phan_du)[:so_don_vi_thieu]
+            phan_nguyen[chi_so_tang] += 1
+
+        return phan_nguyen.astype(float) / he_so
+
+    @staticmethod
+    def _tong_hop_theo_tuan(
+        df: pd.DataFrame,
+        cot_gia_tri: str,
+    ) -> tuple[pd.DataFrame, str | None]:
+        """Tong hop chi so theo tuan (Thu Hai - Chu Nhat) va loai tuan cuoi thieu ngay.
+
+        Neu tuan cuoi cung trong khoang thoi gian chi co duoi 3 ngay lich (vi du
+        30/12-31/12/2024), tuan nay duoc bo khoi chuoi ve bieu do de tranh lam
+        meo xu huong va duong trung binh tuan, dong thoi tra ve chuoi ghi chu.
+
+        Tham so:
+            df: DataFrame co cot 'ordered_on' va cot_gia_tri.
+            cot_gia_tri: ten cot so lieu can tinh tong theo tuan.
+
+        Tra ve:
+            Bo hai gom DataFrame (cot 'tuan', cot_gia_tri) va chuoi ghi chu tuan
+            cuoi da loai bo (hoac None neu khong loai tuan nao).
+
+        Ngoai le:
+            ThieuCotError: khi thieu cot 'ordered_on' hoac cot_gia_tri.
+            BangRongError: khi khong co moc thoi gian hop le.
+        """
+        thieu = [c for c in ("ordered_on", cot_gia_tri) if c not in df.columns]
+        if thieu:
+            raise ThieuCotError(
+                f"Bang du lieu thieu cot de ve xu huong theo tuan: {', '.join(thieu)}"
+            )
+
+        df_tg = df[["ordered_on", cot_gia_tri]].copy()
+        df_tg["ordered_on"] = pd.to_datetime(df_tg["ordered_on"], errors="coerce")
+        df_tg = df_tg.dropna(subset=["ordered_on"])
+        if df_tg.empty:
+            raise BangRongError("Khong co moc thoi gian hop le trong cot 'ordered_on'.")
+
+        df_tg["tuan"] = df_tg["ordered_on"].dt.to_period("W-SUN").apply(lambda p: p.start_time)
+        theo_tuan = (
+            df_tg.groupby("tuan", as_index=False)[cot_gia_tri]
+            .sum()
+            .sort_values("tuan")
+            .reset_index(drop=True)
+        )
+
+        ghi_chu_bo_tuan: str | None = None
+        if len(theo_tuan) > 2:
+            ngay_cuoi = df_tg["ordered_on"].max().normalize()
+            tuan_cuoi = pd.Timestamp(theo_tuan["tuan"].iloc[-1]).normalize()
+            so_ngay_tuan_cuoi = int((ngay_cuoi - tuan_cuoi).days) + 1
+            if so_ngay_tuan_cuoi < 3:
+                theo_tuan = theo_tuan.iloc[:-1].reset_index(drop=True)
+                ghi_chu_bo_tuan = (
+                    f"Không hiển thị tuần cuối {tuan_cuoi.strftime('%d/%m')}–"
+                    f"{ngay_cuoi.strftime('%d/%m')} (chỉ có {so_ngay_tuan_cuoi} ngày)"
+                )
+
+        return theo_tuan, ghi_chu_bo_tuan
+
     def _luu_hinh(self, fig: plt.Figure, duong_dan: Path) -> Path:
         """Luu bieu do ra tep anh va giai phong bo nho matplotlib.
 
@@ -107,118 +202,6 @@ class BoVeBieuDo:
         plt.close(fig)
         return duong_dan
 
-    def _ve_top_va_bottom_quan(
-        self,
-        bang_quan: pd.DataFrame,
-        thu_muc: Path,
-    ) -> Path:
-        """Ve bieu do cot ngang so sanh cac quan cao nhat va thap nhat.
-
-        Tham so:
-            bang_quan: DataFrame chi so tieu thu tren 1.000 dan theo quan.
-            thu_muc: thu muc luu tep anh.
-
-        Tra ve:
-            Duong dan tep anh bieu do H1.
-
-        Ngoai le:
-            Khong co.
-        """
-        so_quan = len(bang_quan)
-        if so_quan <= 15:
-            df_ve = bang_quan.copy()
-            so_top = min(5, so_quan)
-            la_nhom_day_du = False
-        else:
-            top10 = bang_quan.head(10).copy()
-            bottom5 = bang_quan.tail(5).copy()
-            df_ve = pd.concat([top10, bottom5], ignore_index=True)
-            so_top = 10
-            la_nhom_day_du = True
-
-        df_ve = df_ve.iloc[::-1].reset_index(drop=True)
-        so_bottom = len(df_ve) - so_top
-
-        if la_nhom_day_du:
-            mau_cot = [self.MAU_THAP] * so_bottom + [self.MAU_CHINH] * so_top
-        else:
-            mau_cot = [self.MAU_PHU] * so_bottom + [self.MAU_CHINH] * so_top
-
-        fig_cao = max(5.2, 0.44 * len(df_ve) + 1.8)
-        fig, ax = plt.subplots(figsize=(10.5, fig_cao))
-
-        vi_tri = np.arange(len(df_ve))
-        gia_tri = df_ve["doanh_thu_tren_1000_dan_usd"].to_numpy(dtype=float)
-        ten_quan = df_ve["county_name"].astype(str).str.title().tolist()
-
-        cac_cot = ax.barh(vi_tri, gia_tri, color=mau_cot, height=0.68, edgecolor="none")
-        ax.set_yticks(vi_tri)
-        ax.set_yticklabels(ten_quan)
-        ax.set_xlim(0, max(gia_tri.max() * 1.18, 1.0))
-
-        trung_vi = float(bang_quan["doanh_thu_tren_1000_dan_usd"].median())
-        ax.axvline(trung_vi, color=self.MAU_XAM, linestyle="--", linewidth=1.3)
-
-        khoang_dem = max(gia_tri.max() * 0.015, 0.2)
-        for cot, val in zip(cac_cot, gia_tri):
-            ax.text(
-                val + khoang_dem,
-                cot.get_y() + cot.get_height() / 2.0,
-                f"{val:,.1f}",
-                va="center",
-                ha="left",
-                fontsize=8.8,
-                color="#1C2833",
-            )
-
-        cao_nhat = float(bang_quan["doanh_thu_tren_1000_dan_usd"].iloc[0])
-        thap_nhat = float(bang_quan["doanh_thu_tren_1000_dan_usd"].iloc[-1])
-        ty_so = cao_nhat / thap_nhat if thap_nhat > 0 else 0.0
-
-        tieu_de_phu = (
-            f"Chênh lệch cao nhất / thấp nhất: {ty_so:.2f} lần "
-            f"({bang_quan['county_name'].iloc[0].title()} vs "
-            f"{bang_quan['county_name'].iloc[-1].title()})"
-        )
-        ax.set_title(
-            "Doanh thu đồ uống có cồn trên 1.000 dân theo quận (Quý 4/2024)\n"
-            + tieu_de_phu,
-            fontsize=12,
-            fontweight="bold",
-            color="#1B2631",
-            pad=12,
-        )
-        ax.set_xlabel("Doanh thu trên 1.000 dân (USD)", fontsize=10, fontweight="bold")
-        ax.set_ylabel("Quận (County)", fontsize=10, fontweight="bold")
-        ax.xaxis.set_major_formatter(mticker.StrMethodFormatter("{x:,.0f}"))
-        ax.grid(axis="x", linestyle=":", color=self.MAU_LUOI, alpha=0.9)
-        ax.set_axisbelow(True)
-
-        chu_thich = [
-            Patch(facecolor=self.MAU_CHINH, label=f"Top {so_top} quận cao nhất"),
-            Line2D(
-                [0],
-                [0],
-                color=self.MAU_XAM,
-                linestyle="--",
-                lw=1.3,
-                label=f"Trung vị toàn bang: {trung_vi:,.1f} USD",
-            ),
-        ]
-        if la_nhom_day_du:
-            chu_thich.insert(1, Patch(facecolor=self.MAU_THAP, label="5 quận thấp nhất"))
-        ax.legend(
-            handles=chu_thich,
-            loc="lower right",
-            frameon=True,
-            facecolor="white",
-            framealpha=0.92,
-        )
-        self._dinh_dang_truc_chung(ax)
-
-        tep_ra = thu_muc / f"h1_top10_va_bottom5_doanh_thu_1000_dan.{self.dinh_dang}"
-        return self._luu_hinh(fig, tep_ra)
-
     def _ve_tuong_quan_doanh_thu_va_so_chai(
         self,
         bang_quan: pd.DataFrame,
@@ -231,7 +214,7 @@ class BoVeBieuDo:
             thu_muc: thu muc luu tep anh.
 
         Tra ve:
-            Duong dan tep anh bieu do H2.
+            Duong dan tep anh bieu do H1.
 
         Ngoai le:
             Khong co.
@@ -364,7 +347,7 @@ class BoVeBieuDo:
         )
         self._dinh_dang_truc_chung(ax)
 
-        tep_ra = thu_muc / f"h2_tuong_quan_doanh_thu_va_so_chai_1000_dan.{self.dinh_dang}"
+        tep_ra = thu_muc / f"h1_tuong_quan_doanh_thu_va_so_chai_1000_dan.{self.dinh_dang}"
         return self._luu_hinh(fig, tep_ra)
 
     def _ve_co_cau_nhom_san_pham(
@@ -381,7 +364,7 @@ class BoVeBieuDo:
             thu_muc: thu muc luu tep anh.
 
         Tra ve:
-            Duong dan tep anh bieu do H3.
+            Duong dan tep anh bieu do H2.
 
         Ngoai le:
             ThieuCotError: khi khong co ca 'nhom_san_pham' lan 'category_name'.
@@ -422,9 +405,22 @@ class BoVeBieuDo:
                 "top5_pct": ty_trong_top,
             }
         ).fillna(0.0)
-        bang_ss = bang_ss.sort_values(by="toan_bang_pct", ascending=True)
-        if len(bang_ss) > 10:
-            bang_ss = bang_ss.tail(10)
+
+        la_nhom_khac = bang_ss.index.astype(str).str.strip().str.lower().isin(
+            {"khac", "khác", "other", "others"}
+        )
+        bang_chinh = bang_ss.loc[~la_nhom_khac].sort_values(
+            by="toan_bang_pct",
+            ascending=True,
+        )
+        bang_khac = bang_ss.loc[la_nhom_khac]
+
+        gioi_han_chinh = 10 - len(bang_khac) if len(bang_khac) > 0 else 10
+        if len(bang_chinh) > max(gioi_han_chinh, 1):
+            bang_chinh = bang_chinh.tail(max(gioi_han_chinh, 1))
+
+        # Dat nhom "Khac" o vi tri 0 (duoi cung cua bieu do cot ngang)
+        bang_ss = pd.concat([bang_khac, bang_chinh])
 
         fig_cao = max(5.0, 0.62 * len(bang_ss) + 1.8)
         fig, ax = plt.subplots(figsize=(10.2, fig_cao))
@@ -433,6 +429,8 @@ class BoVeBieuDo:
         do_rong = 0.36
         vals_top = bang_ss["top5_pct"].to_numpy(dtype=float)
         vals_bang = bang_ss["toan_bang_pct"].to_numpy(dtype=float)
+        nhan_top = self._lam_tron_tong_100(vals_top, so_chu_so=1)
+        nhan_bang = self._lam_tron_tong_100(vals_bang, so_chu_so=1)
 
         cot_top = ax.barh(
             vi_tri + do_rong / 2.0,
@@ -449,18 +447,22 @@ class BoVeBieuDo:
             label="Toàn bang Iowa",
         )
 
+        ten_hien_thi = [
+            "Khác" if str(ten).strip().lower() == "khac" else str(ten)
+            for ten in bang_ss.index
+        ]
         ax.set_yticks(vi_tri)
-        ax.set_yticklabels(bang_ss.index.astype(str).tolist())
+        ax.set_yticklabels(ten_hien_thi)
         gia_tri_max = max(float(vals_top.max()), float(vals_bang.max()), 1.0)
         ax.set_xlim(0, gia_tri_max * 1.18)
 
-        for cac_cot in (cot_top, cot_bang):
-            for cot in cac_cot:
+        for cac_cot, mang_nhan in ((cot_top, nhan_top), (cot_bang, nhan_bang)):
+            for cot, pct in zip(cac_cot, mang_nhan):
                 w = cot.get_width()
                 ax.text(
                     w + gia_tri_max * 0.012,
                     cot.get_y() + cot.get_height() / 2.0,
-                    f"{w:.1f}%",
+                    f"{pct:.1f}%",
                     va="center",
                     ha="left",
                     fontsize=8.5,
@@ -484,7 +486,7 @@ class BoVeBieuDo:
         ax.legend(loc="lower right", frameon=True, facecolor="white", framealpha=0.92)
         self._dinh_dang_truc_chung(ax)
 
-        tep_ra = thu_muc / f"h3_co_cau_nhom_san_pham_top5_vs_toan_bang.{self.dinh_dang}"
+        tep_ra = thu_muc / f"h2_co_cau_nhom_san_pham_top5_vs_toan_bang.{self.dinh_dang}"
         return self._luu_hinh(fig, tep_ra)
 
     def _ve_xu_huong_doanh_thu_theo_tuan(
@@ -499,28 +501,13 @@ class BoVeBieuDo:
             thu_muc: thu muc luu tep anh.
 
         Tra ve:
-            Duong dan tep anh bieu do H4.
+            Duong dan tep anh bieu do H3.
 
         Ngoai le:
             ThieuCotError: khi thieu cot 'ordered_on' hoac 'sales_dollars'.
+            BangRongError: khi khong co moc thoi gian hop le.
         """
-        thieu = [c for c in ("ordered_on", "sales_dollars") if c not in df.columns]
-        if thieu:
-            raise ThieuCotError(f"Bang du lieu thieu cot de ve xu huong: {', '.join(thieu)}")
-
-        df_tg = df[["ordered_on", "sales_dollars"]].copy()
-        df_tg["ordered_on"] = pd.to_datetime(df_tg["ordered_on"], errors="coerce")
-        df_tg = df_tg.dropna(subset=["ordered_on"])
-        if df_tg.empty:
-            raise BangRongError("Khong co moc thoi gian hop le trong cot 'ordered_on'.")
-
-        df_tg["tuan"] = df_tg["ordered_on"].dt.to_period("W-SUN").apply(lambda p: p.start_time)
-        theo_tuan = (
-            df_tg.groupby("tuan", as_index=False)["sales_dollars"]
-            .sum()
-            .sort_values("tuan")
-            .reset_index(drop=True)
-        )
+        theo_tuan, ghi_chu_bo_tuan = self._tong_hop_theo_tuan(df, "sales_dollars")
 
         don_vi_trieu = float(theo_tuan["sales_dollars"].max()) >= 1_000_000.0
         he_so = 1_000_000.0 if don_vi_trieu else 1.0
@@ -541,6 +528,16 @@ class BoVeBieuDo:
             label="Doanh thu hàng tuần",
         )
         ax.fill_between(x_idx, y_vals, 0, color=self.MAU_PHU, alpha=0.14)
+
+        trung_binh = float(np.mean(y_vals))
+        dv_chu = "triệu USD" if don_vi_trieu else "USD"
+        ax.axhline(
+            trung_binh,
+            color=self.MAU_XAM,
+            linestyle="--",
+            linewidth=1.2,
+            label=f"Trung bình/tuần: {trung_binh:,.2f} {dv_chu}",
+        )
 
         idx_dinh = int(np.argmax(y_vals))
         dinh_val = float(y_vals[idx_dinh])
@@ -576,21 +573,121 @@ class BoVeBieuDo:
         ax.set_ylim(0, max(dinh_val * 1.25, 1.0))
         fmt_y = "{x:,.1f}" if don_vi_trieu else "{x:,.0f}"
         ax.yaxis.set_major_formatter(mticker.StrMethodFormatter(fmt_y))
-        ax.set_title(
-            "Xu hướng tổng doanh thu đồ uống có cồn theo tuần tại Iowa (Quý 4/2024)",
-            fontsize=12,
-            fontweight="bold",
-            color="#1B2631",
-            pad=12,
-        )
+        tieu_de = "Xu hướng tổng doanh thu đồ uống có cồn theo tuần tại Iowa (Quý 4/2024)"
+        if ghi_chu_bo_tuan is not None:
+            tieu_de += f"\n{ghi_chu_bo_tuan}"
+        ax.set_title(tieu_de, fontsize=11.8, fontweight="bold", color="#1B2631", pad=12)
         ax.set_xlabel("Tuần bắt đầu (ngày/tháng)", fontsize=10, fontweight="bold")
         ax.set_ylabel(nhan_y, fontsize=10, fontweight="bold")
         ax.grid(True, linestyle=":", color=self.MAU_LUOI, alpha=0.9)
         ax.set_axisbelow(True)
-        ax.legend(loc="upper left", frameon=True, facecolor="white", framealpha=0.9)
+        ax.legend(loc="lower left", frameon=True, facecolor="white", framealpha=0.92)
         self._dinh_dang_truc_chung(ax)
 
-        tep_ra = thu_muc / f"h4_xu_huong_doanh_thu_theo_tuan_q4_2024.{self.dinh_dang}"
+        tep_ra = thu_muc / f"h3_xu_huong_doanh_thu_theo_tuan_q4_2024.{self.dinh_dang}"
+        return self._luu_hinh(fig, tep_ra)
+
+    def _ve_so_chai_phan_phoi_theo_tuan(
+        self,
+        df: pd.DataFrame,
+        thu_muc: Path,
+    ) -> Path:
+        """Ve bieu do duong xu huong so chai phan phoi theo tuan trong Quy 4/2024.
+
+        Tham so:
+            df: bang du lieu sach co cot 'ordered_on' va 'sales_bottles'.
+            thu_muc: thu muc luu tep anh.
+
+        Tra ve:
+            Duong dan tep anh bieu do H4.
+
+        Ngoai le:
+            ThieuCotError: khi thieu cot 'ordered_on' hoac 'sales_bottles'.
+            BangRongError: khi khong co moc thoi gian hop le.
+        """
+        theo_tuan, ghi_chu_bo_tuan = self._tong_hop_theo_tuan(df, "sales_bottles")
+
+        don_vi_nghin = float(theo_tuan["sales_bottles"].max()) >= 10_000.0
+        he_so = 1_000.0 if don_vi_nghin else 1.0
+        nhan_y = (
+            "Tổng số chai phân phối theo tuần (nghìn chai)"
+            if don_vi_nghin
+            else "Tổng số chai phân phối (chai)"
+        )
+        y_vals = theo_tuan["sales_bottles"].to_numpy(dtype=float) / he_so
+        x_labels = theo_tuan["tuan"].dt.strftime("%d/%m").tolist()
+        x_idx = np.arange(len(theo_tuan))
+
+        fig, ax = plt.subplots(figsize=(11.5, 5.4))
+        co_diem = 5.5 if len(theo_tuan) <= 20 else 3.8
+        ax.plot(
+            x_idx,
+            y_vals,
+            color=self.MAU_XANH_NGOC,
+            marker="o",
+            linewidth=2.2,
+            markersize=co_diem,
+            label="Số chai phân phối hàng tuần",
+        )
+        ax.fill_between(x_idx, y_vals, 0, color=self.MAU_NEN_NGOC, alpha=0.16)
+
+        trung_binh = float(np.mean(y_vals))
+        dv_chu = "nghìn chai" if don_vi_nghin else "chai"
+        ax.axhline(
+            trung_binh,
+            color=self.MAU_XAM,
+            linestyle="--",
+            linewidth=1.2,
+            label=f"Trung bình/tuần: {trung_binh:,.1f} {dv_chu}",
+        )
+
+        idx_dinh = int(np.argmax(y_vals))
+        dinh_val = float(y_vals[idx_dinh])
+        dinh_chu = f"{dinh_val:,.1f} nghìn chai" if don_vi_nghin else f"{dinh_val:,.0f} chai"
+        ax.scatter([idx_dinh], [dinh_val], color=self.MAU_NHAN, s=75, zorder=5)
+
+        if idx_dinh >= len(x_idx) - 2 and len(x_idx) > 3:
+            can_chu, lech_x = "right", -10
+        elif idx_dinh <= 1 and len(x_idx) > 3:
+            can_chu, lech_x = "left", 10
+        else:
+            can_chu, lech_x = "center", 0
+
+        ax.annotate(
+            f"Đỉnh: {dinh_chu}\n(tuần {x_labels[idx_dinh]})",
+            xy=(idx_dinh, dinh_val),
+            xytext=(lech_x, 14),
+            textcoords="offset points",
+            ha=can_chu,
+            fontsize=8.8,
+            fontweight="bold",
+            color=self.MAU_NHAN,
+            arrowprops={"arrowstyle": "->", "color": self.MAU_NHAN, "lw": 1.1},
+        )
+
+        buoc_nhay = max(1, int(np.ceil(len(x_idx) / 8)))
+        vi_tri_nhan = list(x_idx[::buoc_nhay])
+        if len(x_idx) > 1 and (x_idx[-1] - vi_tri_nhan[-1]) >= max(1, buoc_nhay // 2):
+            vi_tri_nhan.append(int(x_idx[-1]))
+        ax.set_xticks(vi_tri_nhan)
+        ax.set_xticklabels([x_labels[i] for i in vi_tri_nhan], rotation=35, ha="right")
+
+        ax.set_ylim(0, max(dinh_val * 1.25, 1.0))
+        ax.yaxis.set_major_formatter(mticker.StrMethodFormatter("{x:,.0f}"))
+        tieu_de = (
+            "Xu hướng tổng số chai đồ uống có cồn phân phối theo tuần tại Iowa (Quý 4/2024)"
+        )
+        if ghi_chu_bo_tuan is not None:
+            tieu_de += f"\n{ghi_chu_bo_tuan}"
+        ax.set_title(tieu_de, fontsize=11.8, fontweight="bold", color="#1B2631", pad=12)
+        ax.set_xlabel("Tuần bắt đầu (ngày/tháng)", fontsize=10, fontweight="bold")
+        ax.set_ylabel(nhan_y, fontsize=10, fontweight="bold")
+        ax.grid(True, linestyle=":", color=self.MAU_LUOI, alpha=0.9)
+        ax.set_axisbelow(True)
+        ax.legend(loc="lower left", frameon=True, facecolor="white", framealpha=0.92)
+        self._dinh_dang_truc_chung(ax)
+
+        tep_ra = thu_muc / f"h4_so_chai_phan_phoi_theo_tuan_q4_2024.{self.dinh_dang}"
         return self._luu_hinh(fig, tep_ra)
 
     def ve_tat_ca(
@@ -598,14 +695,14 @@ class BoVeBieuDo:
         df: pd.DataFrame,
         thu_muc_ra: str | Path,
     ) -> list[Path]:
-        """Ve bo bieu do tra loi cau hoi phan tich va luu vao thu_muc_ra.
+        """Ve bo 4 bieu do tra loi cau hoi phan tich va luu vao thu_muc_ra.
 
         Tham so:
             df: bang du lieu da lam sach va hop nhat dan so.
             thu_muc_ra: thu muc luu cac tep anh PNG.
 
         Tra ve:
-            Danh sach duong dan cac tep bieu do da xuat.
+            Danh sach duong dan 4 tep bieu do da xuat.
 
         Ngoai le:
             BangRongError: khi df rong.
@@ -622,10 +719,10 @@ class BoVeBieuDo:
         bang_quan = bo_phan_tich.tinh_chi_so_tren_1000_dan()
 
         ds_hinh = [
-            self._ve_top_va_bottom_quan(bang_quan, thu_muc),
             self._ve_tuong_quan_doanh_thu_va_so_chai(bang_quan, thu_muc),
             self._ve_co_cau_nhom_san_pham(df, bang_quan, thu_muc),
             self._ve_xu_huong_doanh_thu_theo_tuan(df, thu_muc),
+            self._ve_so_chai_phan_phoi_theo_tuan(df, thu_muc),
         ]
         return ds_hinh
 
