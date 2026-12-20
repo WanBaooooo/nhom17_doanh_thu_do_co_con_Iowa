@@ -81,10 +81,11 @@
     }
   },
   "hinh": [
-    "ket_qua/hinh/h1_tuong_quan_doanh_thu_va_so_chai_1000_dan.png",
-    "ket_qua/hinh/h2_co_cau_nhom_san_pham_top5_vs_toan_bang.png",
-    "ket_qua/hinh/h3_xu_huong_doanh_thu_theo_tuan_q4_2024.png",
-    "ket_qua/hinh/h4_so_chai_phan_phoi_theo_tuan_q4_2024.png"
+    "ket_qua/hinh/h1_top10_va_bottom5_doanh_thu_1000_dan.png",
+    "ket_qua/hinh/h2_tuong_quan_doanh_thu_va_so_chai_1000_dan.png",
+    "ket_qua/hinh/h3_co_cau_nhom_san_pham_top5_vs_toan_bang.png",
+    "ket_qua/hinh/h4_xu_huong_doanh_thu_theo_tuan_q4_2024.png",
+    "ket_qua/hinh/h5_so_chai_phan_phoi_theo_tuan_q4_2024.png"
   ],
   "bang": [
     "ket_qua/bang/b1_tieu_thu_theo_quan.csv",
@@ -93,5 +94,5 @@
   ],
   "seed": 202617,
   "phien_ban_python": "3.14.7",
-  "thoi_gian_chay_giay": 100.67
+  "thoi_gian_chay_giay": 18.44
 }
