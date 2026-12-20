@@ -31,6 +31,8 @@ def _tao_cau_hinh_mau() -> CauHinh:
                 "ngay_bat_dau": "2024-10-01",
                 "ngay_ket_thuc": "2024-12-31",
                 "nam_dan_so": 2024,
+                "nhan_ky_phan_tich": "Quý 4/2024",
+                "ma_ky_phan_tich": "q4_2024",
             },
             "cot_du_lieu": {},
             "lam_sach": {},
@@ -80,8 +82,8 @@ def _tao_du_lieu_mau(so_quan: int = 8) -> pd.DataFrame:
     return pd.DataFrame(cac_dong)
 
 
-def test_ve_bieu_do_tao_du_4_tep_png(tmp_path: Path) -> None:
-    """Kiem tra ve_bieu_do xuat du 4 tep PNG hop le va khong rong.
+def test_ve_bieu_do_tao_du_5_tep_png(tmp_path: Path) -> None:
+    """Kiem tra ve_bieu_do xuat du 5 tep PNG hop le va khong rong.
 
     Tham so:
         tmp_path: thu muc tam do pytest cung cap.
@@ -97,7 +99,7 @@ def test_ve_bieu_do_tao_du_4_tep_png(tmp_path: Path) -> None:
 
     ds_hinh = ve_bieu_do(df_mau, tmp_path, cau_hinh=cau_hinh)
 
-    assert len(ds_hinh) == 4
+    assert len(ds_hinh) == 5
     for tep in ds_hinh:
         assert isinstance(tep, Path)
         assert tep.is_file()
@@ -188,7 +190,7 @@ def test_ve_bieu_do_it_quan_va_khong_co_nhom_san_pham(tmp_path: Path) -> None:
 
     ds_hinh = ve_bieu_do(df_it, tmp_path, cau_hinh=cau_hinh)
 
-    assert len(ds_hinh) == 4
+    assert len(ds_hinh) == 5
     assert all(tep.is_file() for tep in ds_hinh)
 
 

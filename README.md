@@ -61,7 +61,7 @@ Ket qua phan tich Quy 4 nam 2024 tren **99 quan** tai bang Iowa (`685,345` giao 
 
 - **Cac tep ket qua duoc xuat tu dong:**
   - Bang CSV (`ket_qua/bang/`): `b1_tieu_thu_theo_quan.csv`, `b2_tong_hop_theo_danh_muc.csv`, `b3_top5_quan_vs_toan_bang.csv`.
-  - Bieu do PNG 150 DPI (`ket_qua/hinh/`): `h1_tuong_quan_doanh_thu_va_so_chai_1000_dan.png`, `h2_co_cau_nhom_san_pham_top5_vs_toan_bang.png`, `h3_xu_huong_doanh_thu_theo_tuan_q4_2024.png`, `h4_so_chai_phan_phoi_theo_tuan_q4_2024.png`.
+  - Bieu do PNG 150 DPI (ket_qua/hinh/): `h1_top10_va_bottom5_doanh_thu_1000_dan.png`, `h2_tuong_quan_doanh_thu_va_so_chai_1000_dan.png`, `h3_co_cau_nhom_san_pham_top5_vs_toan_bang.png`, `h4_xu_huong_doanh_thu_theo_tuan_q4_2024.png`, `h5_so_chai_phan_phoi_theo_tuan_q4_2024.png`.
 
 ## Moi truong
 - Python `3.14.7` (Windows), quan ly thu vien bang `.venv` va `requirements.txt`.
