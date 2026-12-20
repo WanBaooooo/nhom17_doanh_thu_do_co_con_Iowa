@@ -29,6 +29,8 @@ bo_loc_thoi_gian:
   ngay_bat_dau: "2024-10-01"
   ngay_ket_thuc: "2024-12-31"
   nam_dan_so: 2024
+  nhan_ky_phan_tich: "Quý 4/2024"
+  ma_ky_phan_tich: "q4_2024"
 
 cot_du_lieu:
   giao_dich_bat_buoc:

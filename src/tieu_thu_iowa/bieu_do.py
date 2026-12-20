@@ -42,6 +42,18 @@ class BoVeBieuDo:
         self._cau_hinh = cau_hinh if cau_hinh is not None else CauHinh.tu_tep()
 
     @property
+    def nhan_ky(self) -> str:
+        """Tra ve nhan ky phan tich hien thi tren tieu de bieu do."""
+        bo_loc = self._cau_hinh.du_lieu.get("bo_loc_thoi_gian", {})
+        return str(bo_loc.get("nhan_ky_phan_tich", "Quý 4/2024"))
+
+    @property
+    def ma_ky(self) -> str:
+        """Tra ve hau to ky phan tich dung cho ten tep anh."""
+        bo_loc = self._cau_hinh.du_lieu.get("bo_loc_thoi_gian", {})
+        return str(bo_loc.get("ma_ky_phan_tich", "q4_2024")).lower()
+
+    @property
     def dpi(self) -> int:
         """Tra ve do phan giai DPI cua bieu do.
 
@@ -292,7 +304,7 @@ class BoVeBieuDo:
         ax.set_ylim(bottom=0, top=max(max_y * 1.15, 1.0))
 
         ax.set_title(
-            "Tương quan giữa số chai và doanh thu trên 1.000 dân theo quận (Quý 4/2024)\n"
+            f"Tương quan giữa số chai và doanh thu trên 1.000 dân theo quận ({self.nhan_ky})\n"
             "Kích thước điểm tỷ lệ theo quy mô dân số; đường nét đứt là trung vị toàn bang",
             fontsize=11.5,
             fontweight="bold",
@@ -470,9 +482,9 @@ class BoVeBieuDo:
                 )
 
         ax.set_title(
-            "So sánh cơ cấu tỷ trọng doanh thu theo nhóm sản phẩm (Quý 4/2024)\n"
+            f"So sánh cơ cấu tỷ trọng doanh thu theo nhóm sản phẩm ({self.nhan_ky})\n"
             f"Top {min(top_n, len(bang_quan))} quận có doanh thu/1.000 dân cao nhất "
-            "so với toàn bang Iowa",
+            f"so với toàn bang Iowa",
             fontsize=11.5,
             fontweight="bold",
             color="#1B2631",
@@ -573,7 +585,7 @@ class BoVeBieuDo:
         ax.set_ylim(0, max(dinh_val * 1.25, 1.0))
         fmt_y = "{x:,.1f}" if don_vi_trieu else "{x:,.0f}"
         ax.yaxis.set_major_formatter(mticker.StrMethodFormatter(fmt_y))
-        tieu_de = "Xu hướng tổng doanh thu đồ uống có cồn theo tuần tại Iowa (Quý 4/2024)"
+        tieu_de = f"Xu hướng tổng doanh thu đồ uống có cồn theo tuần tại Iowa ({self.nhan_ky})"
         if ghi_chu_bo_tuan is not None:
             tieu_de += f"\n{ghi_chu_bo_tuan}"
         ax.set_title(tieu_de, fontsize=11.8, fontweight="bold", color="#1B2631", pad=12)
@@ -584,7 +596,7 @@ class BoVeBieuDo:
         ax.legend(loc="lower left", frameon=True, facecolor="white", framealpha=0.92)
         self._dinh_dang_truc_chung(ax)
 
-        tep_ra = thu_muc / f"h3_xu_huong_doanh_thu_theo_tuan_q4_2024.{self.dinh_dang}"
+        tep_ra = thu_muc / f"h3_xu_huong_doanh_thu_theo_tuan_{self.ma_ky}.{self.dinh_dang}""
         return self._luu_hinh(fig, tep_ra)
 
     def _ve_so_chai_phan_phoi_theo_tuan(
@@ -675,7 +687,7 @@ class BoVeBieuDo:
         ax.set_ylim(0, max(dinh_val * 1.25, 1.0))
         ax.yaxis.set_major_formatter(mticker.StrMethodFormatter("{x:,.0f}"))
         tieu_de = (
-            "Xu hướng tổng số chai đồ uống có cồn phân phối theo tuần tại Iowa (Quý 4/2024)"
+            f"Xu hướng tổng số chai đồ uống có cồn phân phối theo tuần tại Iowa ({self.nhan_ky})"
         )
         if ghi_chu_bo_tuan is not None:
             tieu_de += f"\n{ghi_chu_bo_tuan}"
@@ -687,7 +699,7 @@ class BoVeBieuDo:
         ax.legend(loc="lower left", frameon=True, facecolor="white", framealpha=0.92)
         self._dinh_dang_truc_chung(ax)
 
-        tep_ra = thu_muc / f"h4_so_chai_phan_phoi_theo_tuan_q4_2024.{self.dinh_dang}"
+        tep_ra = thu_muc / f"h4_so_chai_phan_phoi_theo_tuan_{self.ma_ky}.{self.dinh_dang}"
         return self._luu_hinh(fig, tep_ra)
 
     def ve_tat_ca(

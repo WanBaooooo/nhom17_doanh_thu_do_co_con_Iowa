@@ -198,6 +198,8 @@ def giai_doan_phan_tich(
         }
 
     du_an = cau_hinh.du_lieu.get("du_an", {})
+    bo_loc = cau_hinh.du_lieu.get("bo_loc_thoi_gian", {})
+    nhan_ky = str(bo_loc.get("nhan_ky_phan_tich", "Quý 4/2024"))
     thu_muc_hinh = Path(cau_hinh.lay("duong_dan", "thu_muc_hinh"))
     ds_hinh_hien_co = (
         sorted(p.as_posix() for p in thu_muc_hinh.glob("*.png"))
@@ -211,7 +213,7 @@ def giai_doan_phan_tich(
         "cau_hoi": du_an.get("cau_hoi", ""),
         "nguon_du_lieu": [
             {
-                "ten": "Iowa Liquor Sales Q4 2024",
+                "ten": f"Iowa Liquor Sales ({nhan_ky})",
                 "loai": "csv",
                 "duong_dan": str(cau_hinh.lay("duong_dan", "thu_muc_giao_dich_tho")),
             },
