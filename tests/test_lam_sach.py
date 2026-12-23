@@ -4,7 +4,8 @@ from pathlib import Path
 
 import pandas as pd
 import pytest
-
+import yaml
+from tieu_thu_iowa.lam_sach import CauHinh
 from tieu_thu_iowa.lam_sach import (
     BoHopNhat,
     BoLamSach,
@@ -185,19 +186,27 @@ def test_lam_sach_toan_trinh_bat_bien() -> None:
     assert pd.api.types.is_datetime64_any_dtype(df_sach["ordered_on"])
     assert don_theo_ma.loc["RINV-004", "sales_bottles"] == -2
 
+
 # ==============================================================
 
-def test_xu_ly_kieu_va_don_am_bang_rong_va_thieu_cot() -> None:
+# ==============================================================
+# TEST EP KIEU DU LIEU & XU LY DON TRA HANG (TRI)
+# ==============================================================
+
+
+def test_ep_kieu_du_lieu_bang_rong_va_thieu_cot() -> None:
+    """ep_kieu_du_lieu nem BangRongError khi rong va ThieuCotError khi thieu cot."""
     bo_lam_sach = BoLamSach()
     with pytest.raises(BangRongError):
-        bo_lam_sach.xu_ly_kieu_va_don_am(pd.DataFrame())
+        bo_lam_sach.ep_kieu_du_lieu(pd.DataFrame())
 
     df_thieu = pd.DataFrame({"invoice_id": ["INV-001"], "ordered_on": ["2024-10-01"]})
     with pytest.raises(ThieuCotError):
-        bo_lam_sach.xu_ly_kieu_va_don_am(df_thieu)
+        bo_lam_sach.ep_kieu_du_lieu(df_thieu)
 
 
-def test_xu_ly_kieu_va_don_am_ep_kieu_va_gallon() -> None:
+def test_ep_kieu_du_lieu_va_tinh_gallon() -> None:
+    """Ep dung ngay thang, 6 ma dinh danh va tinh chinh xac sales_gallons."""
     df_mau = pd.DataFrame(
         {
             "invoice_id": ["INV-001", "RINV-002"],
@@ -216,7 +225,7 @@ def test_xu_ly_kieu_va_don_am_ep_kieu_va_gallon() -> None:
     )
     ban_goc = df_mau.copy()
 
-    ket_qua = BoLamSach().xu_ly_kieu_va_don_am(df_mau)
+    ket_qua = BoLamSach().ep_kieu_du_lieu(df_mau)
 
     pd.testing.assert_frame_equal(df_mau, ban_goc)
     assert pd.api.types.is_datetime64_any_dtype(ket_qua["ordered_on"])
@@ -234,22 +243,8 @@ def test_xu_ly_kieu_va_don_am_ep_kieu_va_gallon() -> None:
     )
 
 
-def test_xu_ly_kieu_va_don_am_co_tra_hang_tren_tep_mau() -> None:
-    truoc = pd.read_csv(TEP_GIAO_DICH)
-    ket_qua = BoLamSach().xu_ly_kieu_va_don_am(truoc)
-
-    assert len(ket_qua) == 7
-    assert "tra_hang" in ket_qua.columns
-    assert ket_qua["tra_hang"].dtype == bool
-
-    theo_ma = ket_qua.set_index("invoice_id")
-    assert bool(theo_ma.loc["RINV-004", "tra_hang"]) is True
-    assert bool(theo_ma.loc["INV-002", "tra_hang"]) is False
-    assert theo_ma.loc["RINV-004", "sales_bottles"] == -2
-    assert theo_ma.loc["RINV-004", "county_fips_code"] == "19153"
-
-
-def test_xu_ly_kieu_va_don_am_ngay_khong_hop_le() -> None:
+def test_ep_kieu_du_lieu_ngay_khong_hop_le() -> None:
+    """Gia tri ngay khong hop le o ordered_on phai nem LoiDuLieuError."""
     df_loi = pd.DataFrame(
         {
             "invoice_id": ["INV-001"],
@@ -266,7 +261,84 @@ def test_xu_ly_kieu_va_don_am_ngay_khong_hop_le() -> None:
         }
     )
     with pytest.raises(LoiDuLieuError, match="ordered_on"):
-        BoLamSach().xu_ly_kieu_va_don_am(df_loi)
+        BoLamSach().ep_kieu_du_lieu(df_loi)
+
+
+def test_ep_kieu_du_lieu_so_khong_hop_le() -> None:
+    """Gia tri khong phai so o cot so phai nem LoiDuLieuError."""
+    df_loi = pd.DataFrame(
+        {
+            "invoice_id": ["INV-001"],
+            "ordered_on": ["2024-10-15"],
+            "store_no": [2501.0],
+            "store_zip_code": [52402.0],
+            "county_fips_code": [19113.0],
+            "category_code": [1011100.0],
+            "vendor_number": [260.0],
+            "item_no": [11296.0],
+            "sales_bottles": [6],
+            "sales_dollars": ["khong-phai-so"],
+            "sales_liters": [4.5],
+        }
+    )
+    with pytest.raises(LoiDuLieuError, match="sales_dollars"):
+        BoLamSach().ep_kieu_du_lieu(df_loi)
+
+
+def test_xu_ly_don_tra_hang_bang_rong_va_thieu_cot() -> None:
+    """xu_ly_don_tra_hang nem BangRongError khi rong va ThieuCotError khi thieu cot."""
+    bo_lam_sach = BoLamSach()
+    with pytest.raises(BangRongError):
+        bo_lam_sach.xu_ly_don_tra_hang(pd.DataFrame())
+
+    df_thieu = pd.DataFrame({"ordered_on": ["2024-10-01"], "sales_bottles": [2]})
+    with pytest.raises(ThieuCotError):
+        bo_lam_sach.xu_ly_don_tra_hang(df_thieu)
+
+
+def test_xu_ly_don_tra_hang_gan_co_va_giu_don_tren_tep_mau() -> None:
+    """Gan dung co tra_hang (bool) va giu nguyen don am theo cau hinh mac dinh."""
+    truoc = pd.read_csv(TEP_GIAO_DICH)
+    ban_goc = truoc.copy()
+
+    ket_qua = BoLamSach().xu_ly_don_tra_hang(truoc)
+
+    pd.testing.assert_frame_equal(truoc, ban_goc)
+    assert len(ket_qua) == 7
+    assert "tra_hang" in ket_qua.columns
+    assert ket_qua["tra_hang"].dtype == bool
+
+    theo_ma = ket_qua.set_index("invoice_id")
+    assert bool(theo_ma.loc["RINV-004", "tra_hang"]) is True
+    assert bool(theo_ma.loc["INV-002", "tra_hang"]) is False
+    assert theo_ma.loc["RINV-004", "sales_bottles"] == -2
+
+
+def test_xu_ly_don_tra_hang_loc_bo_khi_khong_giu() -> None:
+    """Loc bo don co tien to RINV- hoac gia tri am khi giu_don_tra_hang la False."""
+    du_lieu_ch = yaml.safe_load(
+        (Path(__file__).resolve().parents[1] / "cau_hinh.yaml").read_text(
+            encoding="utf-8"
+        )
+    )
+    du_lieu_ch["lam_sach"]["giu_don_tra_hang"] = False
+    bo_lam_sach = BoLamSach(cau_hinh=CauHinh(du_lieu_ch))
+
+    df_mau = pd.DataFrame(
+        {
+            "invoice_id": ["INV-001", "RINV-002", "INV-003"],
+            "sales_bottles": [6, 2, -1],
+            "sales_dollars": [90.0, 30.0, 15.0],
+            "sales_liters": [4.5, 1.5, 0.75],
+        }
+    )
+
+    ket_qua = bo_lam_sach.xu_ly_don_tra_hang(df_mau)
+
+    assert len(ket_qua) == 1
+    assert list(ket_qua["invoice_id"]) == ["INV-001"]
+    assert list(ket_qua.index) == [0]
+    assert bool(ket_qua.loc[0, "tra_hang"]) is False
 
 
 # =====================================================================
