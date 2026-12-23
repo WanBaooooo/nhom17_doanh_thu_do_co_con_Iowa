@@ -75,7 +75,7 @@ class BoPhanTich:
 
         Ngoai le:
             ThieuCotError: khi cot yeu cau khong ton tai trong bang du lieu.
-            TypeError: khi khoa khong phai str hoac list[str].
+            LoiDuLieuError: khi khoa khong phai str hoac list[str].
         """
         if isinstance(khoa, str):
             if khoa not in self._df.columns:
@@ -84,7 +84,9 @@ class BoPhanTich:
         if isinstance(khoa, list):
             self.kiem_tra_cot(khoa)
             return self._df[khoa].copy()
-        raise TypeError("Khoa truy cap phai la ten cot (str) hoac danh sach cot (list[str]).")
+        raise LoiDuLieuError(
+            "Khoa truy cap phai la ten cot (str) hoac danh sach cot (list[str])."
+        )
 
     def kiem_tra_cot(self, cac_cot: list[str]) -> None:
         """Kiem tra su ton tai cua danh sach cot bat buoc trong bang du lieu.
@@ -139,7 +141,8 @@ class BoPhanTich:
             Khong co.
 
         Tra ve:
-            Bang DataFrame chi so theo tung county_fips_code sap xep giam dan theo doanh thu binh quan.
+            Bang DataFrame chi so theo tung county_fips_code 
+            sap xep giam dan theo doanh thu binh quan.
 
         Ngoai le:
             ThieuCotError: khi thieu cac cot ma quan, dan so hoac doanh so.
