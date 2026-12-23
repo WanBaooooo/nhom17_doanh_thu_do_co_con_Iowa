@@ -6,7 +6,6 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-
 from tieu_thu_iowa.lop_co_so import BangRongError, LoiDuLieuError, ThieuCotError
 from tieu_thu_iowa.nap import NapCsv, NapJson, nap_du_lieu
 
@@ -29,13 +28,15 @@ def test_nap_csv_tep_mau_va_loc_quy_4(tmp_path: Path) -> None:
     tep_q2 = tmp_path / "gd_q2.csv"
 
     tep_q4.write_text(
-        "invoice_id,ordered_on,store_zip_code,county_fips_code,county_name,category_name,state_bottle_cost,state_bottle_retail,sales_bottles,sales_dollars\n"
+        "invoice_id,ordered_on,store_zip_code,county_fips_code,county_name,"
+        "category_name,state_bottle_cost,state_bottle_retail,sales_bottles,sales_dollars\n"
         "INV-01,2024-10-05,50309,19153,Polk,VODKA,5.0,7.5,2,15.0\n"
         "INV-02,2024-12-31,52240,19103,Johnson,WHISKEY,10.0,15.0,1,15.0\n",
         encoding="utf-8",
     )
     tep_q2.write_text(
-        "invoice_id,ordered_on,store_zip_code,county_fips_code,county_name,category_name,state_bottle_cost,state_bottle_retail,sales_bottles,sales_dollars\n"
+        "invoice_id,ordered_on,store_zip_code,county_fips_code,county_name,"
+        "category_name,state_bottle_cost,state_bottle_retail,sales_bottles,sales_dollars\n"
         "INV-03,2024-05-15,50309,19153,Polk,VODKA,5.0,7.5,2,15.0\n",
         encoding="utf-8",
     )
