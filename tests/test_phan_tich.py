@@ -103,7 +103,8 @@ def test_tra_loi_cau_hoi_bien_trung_fips_va_dan_so_khong_hop_le() -> None:
 
 def test_bo_phan_tich_getitem_va_cau_hinh_tuy_chinh(tmp_path: Path) -> None:
     du_lieu_ch = yaml.safe_load(Path("cau_hinh.yaml").read_text(encoding="utf-8"))
-    du_lieu_ch["phan_tich"] = {"don_vi_dan_so": 100, "top_n_quan": 2}
+    du_lieu_ch["phan_tich"]["don_vi_dan_so"] = 100
+    du_lieu_ch["phan_tich"]["top_n_quan"] = 2
 
     tep_yaml = tmp_path / "cau_hinh_test.yaml"
     tep_yaml.write_text(yaml.safe_dump(du_lieu_ch, allow_unicode=True), encoding="utf-8")

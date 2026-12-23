@@ -14,6 +14,8 @@ du_an:
     cao nhat va thap nhat o bang Iowa, va co cau ty trong doanh thu theo nhom
     san pham cua 5 quan co doanh thu tren 1.000 dan cao nhat khac gi so voi toan bang?
   seed: 202617
+  ten_nguon_giao_dich: "Iowa Liquor Sales"
+  ten_nguon_dan_so: "County Population in Iowa"
 
 duong_dan:
   thu_muc_giao_dich_tho: "data/raw/iowa_liquor_sales_2024_1261_rows"
@@ -56,6 +58,7 @@ cot_du_lieu:
 lam_sach:
   giu_don_tra_hang: true
   cot_co_tra_hang: "tra_hang"
+  tien_to_don_tra_hang: "RINV-"
   gia_tri_mac_dinh_thieu: "UNKNOWN"
   he_so_lit_sang_gallon: 0.264172052
   cot_chuoi_chuan_hoa:
@@ -86,6 +89,10 @@ lam_sach:
 phan_tich:
   don_vi_dan_so: 1000
   top_n_quan: 5
+  nhan_toan_bang: "Toan bang Iowa"
+  tep_bang_quan: "b1_tieu_thu_theo_quan.csv"
+  tep_bang_danh_muc: "b2_tong_hop_theo_danh_muc.csv"
+  tep_bang_so_sanh: "b3_top5_quan_vs_toan_bang.csv"
 
 bieu_do:
   dpi: 150

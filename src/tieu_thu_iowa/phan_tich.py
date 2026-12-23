@@ -262,7 +262,7 @@ class BoPhanTich:
                     "so_chai_tren_1000_dan": chai_1000_top,
                 },
                 {
-                    "nhom_so_sanh": "Toan bang Iowa",
+                    "nhom_so_sanh": str(self._cau_hinh.lay("phan_tich", "nhan_toan_bang")),
                     "so_quan": int(len(df_quan)),
                     "tong_dan_so": int(tong_dan_bang),
                     "ty_trong_dan_so_pct": 100.0,
@@ -302,9 +302,9 @@ class BoPhanTich:
         cot_nhom = "nhom_san_pham" if "nhom_san_pham" in self._df.columns else "category_name"
         bang_danh_muc = self.tong_hop([cot_nhom])
 
-        tep_b1 = thu_muc / "b1_tieu_thu_theo_quan.csv"
-        tep_b2 = thu_muc / "b2_tong_hop_theo_danh_muc.csv"
-        tep_b3 = thu_muc / "b3_top5_quan_vs_toan_bang.csv"
+        tep_b1 = thu_muc / str(self._cau_hinh.lay("phan_tich", "tep_bang_quan"))
+        tep_b2 = thu_muc / str(self._cau_hinh.lay("phan_tich", "tep_bang_danh_muc"))
+        tep_b3 = thu_muc / str(self._cau_hinh.lay("phan_tich", "tep_bang_so_sanh"))
 
         bang_quan.to_csv(tep_b1, index=False, encoding="utf-8")
         bang_danh_muc.to_csv(tep_b2, index=False, encoding="utf-8")

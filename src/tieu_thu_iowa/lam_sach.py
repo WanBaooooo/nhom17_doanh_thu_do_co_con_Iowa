@@ -225,9 +225,10 @@ class BoLamSach:
                     f"Cot {cot} chua phai kieu so. Hay goi ep_kieu_du_lieu truoc."
                 )
 
+        tien_to = str(self._cau_hinh.lay("lam_sach", "tien_to_don_tra_hang")).upper()
         ma_don = ket_qua["invoice_id"].astype("string").str.strip().str.upper()
         la_don_am = (
-            ma_don.str.startswith("RINV-", na=False)
+            ma_don.str.startswith(tien_to, na=False)
             | (ket_qua["sales_bottles"] < 0)
             | (ket_qua["sales_dollars"] < 0)
             | (ket_qua["sales_liters"] < 0)
