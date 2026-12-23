@@ -2,8 +2,6 @@
 
 import logging
 import pandas as pd
-import yaml
-from tieu_thu_iowa.cau_hinh import CauHinh
 
 from .cau_hinh import CauHinh
 from .lop_co_so import BangRongError, ThieuCotError, LoiDuLieuError
@@ -109,7 +107,8 @@ class BoLamSach:
                     so_gan_mac_dinh += so_thieu
 
         logger.info(
-            "Da xu ly gia tri thieu: bo %d cot rong, dien bu %d o theo store_no, gan '%s' cho %d o.",
+            "Da xu ly gia tri thieu: bo %d cot rong, " \
+            "dien bu %d o theo store_no, gan '%s' cho %d o.",
             len(cot_can_xoa),
             so_dien_bu,
             mac_dinh,
@@ -220,23 +219,18 @@ class BoLamSach:
 
         ket_qua = df.copy()
 
-        cot_so_tam: dict[str, pd.Series] = {}
         for cot in cac_cot_so:
-            so_goc = ket_qua[cot]
-            so_ep = pd.to_numeric(so_goc, errors="coerce")
-            so_loi = int((so_goc.notna() & so_ep.isna()).sum())
-            if so_loi > 0:
+            if not pd.api.types.is_numeric_dtype(ket_qua[cot]):
                 raise LoiDuLieuError(
-                    f"Co {so_loi} gia tri so khong hop le o cot {cot}."
+                    f"Cot {cot} chua phai kieu so. Hay goi ep_kieu_du_lieu truoc."
                 )
-            cot_so_tam[cot] = so_ep
 
         ma_don = ket_qua["invoice_id"].astype("string").str.strip().str.upper()
         la_don_am = (
             ma_don.str.startswith("RINV-", na=False)
-            | (cot_so_tam["sales_bottles"] < 0)
-            | (cot_so_tam["sales_dollars"] < 0)
-            | (cot_so_tam["sales_liters"] < 0)
+            | (ket_qua["sales_bottles"] < 0)
+            | (ket_qua["sales_dollars"] < 0)
+            | (ket_qua["sales_liters"] < 0)
         )
 
         cot_co = str(self._cau_hinh.lay("lam_sach", "cot_co_tra_hang"))
