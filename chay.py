@@ -13,7 +13,7 @@ THU_MUC_SRC = Path(__file__).resolve().parent / "src"
 if str(THU_MUC_SRC) not in sys.path:
     sys.path.insert(0, str(THU_MUC_SRC))
 
-from tieu_thu_iowa.bieu_do import ve_bieu_do
+from tieu_thu_iowa.bieu_do import BoVeBieuDo, ve_bieu_do
 from tieu_thu_iowa.cau_hinh import CauHinh
 from tieu_thu_iowa.lam_sach import BoHopNhat, BoLamSach
 from tieu_thu_iowa.lop_co_so import LoiDuAnError
@@ -284,7 +284,7 @@ def giai_doan_bieu_do(
 
     df_sach = pd.read_parquet(tep_sach)
     logger.info("Bat dau giai doan: bieu-do | So dong vao: %d", len(df_sach))
-    ds_hinh = ve_bieu_do(df_sach, thu_muc_hinh, cau_hinh=cau_hinh)
+    ds_hinh = BoVeBieuDo(cau_hinh).ve_tat_ca(df_sach, thu_muc_hinh)
 
     if tep_tom_tat.is_file():
         with open(tep_tom_tat, "r", encoding="utf-8") as f:

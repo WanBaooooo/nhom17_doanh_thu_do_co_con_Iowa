@@ -889,11 +889,7 @@ class BoVeBieuDo:
         return f"BoVeBieuDo(dpi={self.dpi})"
 
 
-def ve_bieu_do(
-    df: pd.DataFrame,
-    thu_muc_ra: str | Path,
-    cau_hinh: CauHinh | None = None,
-) -> list[Path]:
+def ve_bieu_do(df: pd.DataFrame, thu_muc_ra: str | Path) -> list[Path]:
     """Ham cong khai ve bieu do theo muc 5.2.
 
     Tham so:
@@ -909,4 +905,4 @@ def ve_bieu_do(
         ThieuCotError: khi df thieu cot bat buoc.
         LoiDuLieuError: khi khong co dong du lieu co dan so hop le.
     """
-    return BoVeBieuDo(cau_hinh=cau_hinh).ve_tat_ca(df, thu_muc_ra)
+    return BoVeBieuDo().ve_tat_ca(df, thu_muc_ra)
