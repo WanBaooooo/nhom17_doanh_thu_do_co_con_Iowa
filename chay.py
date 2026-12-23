@@ -215,18 +215,20 @@ def giai_doan_phan_tich(
         else []
     )
 
+    ten_gd = str(cau_hinh.lay("du_an", "ten_nguon_giao_dich"))
+    ten_ds = str(cau_hinh.lay("du_an", "ten_nguon_dan_so"))
     tom_tat = {
         "nhom": str(du_an.get("nhom", "17")),
         "thanh_vien": du_an.get("thanh_vien", []),
         "cau_hoi": du_an.get("cau_hoi", ""),
         "nguon_du_lieu": [
             {
-                "ten": f"Iowa Liquor Sales ({nhan_ky})",
+                "ten": f"{ten_gd} ({nhan_ky})",
                 "loai": "csv",
                 "duong_dan": str(cau_hinh.lay("duong_dan", "thu_muc_giao_dich_tho")),
             },
             {
-                "ten": "County Population in Iowa",
+                "ten": ten_ds,
                 "loai": "json",
                 "duong_dan": str(cau_hinh.lay("duong_dan", "tep_dan_so_tho")),
             },
