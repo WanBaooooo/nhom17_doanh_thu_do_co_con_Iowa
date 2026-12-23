@@ -134,11 +134,19 @@ def giai_doan_lam_sach(cau_hinh: CauHinh, logger: logging.Logger) -> None:
             indent=2,
         )
 
+    so_dong_ra = len(df_sach)
+    so_dong_bi_loai = max(0, so_dong_vao - so_dong_ra)
+    ly_do_loai = (
+        f"trung_lap={thong_ke.get('ban_ghi_trung', 0)}, "
+        f"khong_khop_dan_so={bo_hop_nhat.so_dong_khong_khop}, "
+        f"giu_don_tra_hang={cau_hinh.lay('lam_sach', 'giu_don_tra_hang')}"
+    )
     logger.info(
-        "Ket thuc lam-sach | Vao: %d | Ra: %d | Khong khop dan so: %d | Thong ke: %s",
+        "Ket thuc lam-sach | Vao: %d | Ra: %d | Bi loai: %d | Ly do: %s | Thong ke: %s",
         so_dong_vao,
-        len(df_sach),
-        bo_hop_nhat.so_dong_khong_khop,
+        so_dong_ra,
+        so_dong_bi_loai,
+        ly_do_loai,
         thong_ke,
     )
     print("[xong] lam-sach")
