@@ -95,9 +95,8 @@ def test_ve_bieu_do_tao_du_5_tep_png(tmp_path: Path) -> None:
         Khong co.
     """
     df_mau = _tao_du_lieu_mau(so_quan=16)
-    cau_hinh = _tao_cau_hinh_mau()
 
-    ds_hinh = ve_bieu_do(df_mau, tmp_path, cau_hinh=cau_hinh)
+    ds_hinh = ve_bieu_do(df_mau, tmp_path)
 
     assert len(ds_hinh) == 5
     for tep in ds_hinh:
@@ -122,10 +121,9 @@ def test_ve_bieu_do_bang_rong_bao_loi(tmp_path: Path) -> None:
         Khong co.
     """
     df_rong = pd.DataFrame(columns=["county_fips_code", "county_name", "sales_dollars"])
-    cau_hinh = _tao_cau_hinh_mau()
 
     with pytest.raises(BangRongError):
-        ve_bieu_do(df_rong, tmp_path, cau_hinh=cau_hinh)
+        ve_bieu_do(df_rong, tmp_path)
 
 
 def test_ve_bieu_do_thieu_cot_bao_loi(tmp_path: Path) -> None:
@@ -147,10 +145,9 @@ def test_ve_bieu_do_thieu_cot_bao_loi(tmp_path: Path) -> None:
             "sales_dollars": [1000.0],
         }
     )
-    cau_hinh = _tao_cau_hinh_mau()
 
     with pytest.raises(ThieuCotError):
-        ve_bieu_do(df_thieu, tmp_path, cau_hinh=cau_hinh)
+        ve_bieu_do(df_thieu, tmp_path)
 
 
 def test_ve_bieu_do_cot_dan_so_toan_nan_bao_loi(tmp_path: Path) -> None:
@@ -167,10 +164,9 @@ def test_ve_bieu_do_cot_dan_so_toan_nan_bao_loi(tmp_path: Path) -> None:
     """
     df_nan = _tao_du_lieu_mau(so_quan=3)
     df_nan["population"] = np.nan
-    cau_hinh = _tao_cau_hinh_mau()
 
     with pytest.raises(LoiDuLieuError):
-        ve_bieu_do(df_nan, tmp_path, cau_hinh=cau_hinh)
+        ve_bieu_do(df_nan, tmp_path)
 
 
 def test_ve_bieu_do_it_quan_va_khong_co_nhom_san_pham(tmp_path: Path) -> None:
@@ -186,9 +182,8 @@ def test_ve_bieu_do_it_quan_va_khong_co_nhom_san_pham(tmp_path: Path) -> None:
         Khong co.
     """
     df_it = _tao_du_lieu_mau(so_quan=2).drop(columns=["nhom_san_pham"])
-    cau_hinh = _tao_cau_hinh_mau()
 
-    ds_hinh = ve_bieu_do(df_it, tmp_path, cau_hinh=cau_hinh)
+    ds_hinh = ve_bieu_do(df_it, tmp_path)
 
     assert len(ds_hinh) == 5
     assert all(tep.is_file() for tep in ds_hinh)

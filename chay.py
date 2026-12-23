@@ -13,7 +13,7 @@ THU_MUC_SRC = Path(__file__).resolve().parent / "src"
 if str(THU_MUC_SRC) not in sys.path:
     sys.path.insert(0, str(THU_MUC_SRC))
 
-from tieu_thu_iowa.bieu_do import ve_bieu_do
+from tieu_thu_iowa.bieu_do import BoVeBieuDo, ve_bieu_do
 from tieu_thu_iowa.cau_hinh import CauHinh
 from tieu_thu_iowa.lam_sach import BoHopNhat, BoLamSach
 from tieu_thu_iowa.lop_co_so import LoiDuAnError
@@ -134,11 +134,19 @@ def giai_doan_lam_sach(cau_hinh: CauHinh, logger: logging.Logger) -> None:
             indent=2,
         )
 
+    so_dong_ra = len(df_sach)
+    so_dong_bi_loai = max(0, so_dong_vao - so_dong_ra)
+    ly_do_loai = (
+        f"trung_lap={thong_ke.get('ban_ghi_trung', 0)}, "
+        f"khong_khop_dan_so={bo_hop_nhat.so_dong_khong_khop}, "
+        f"giu_don_tra_hang={cau_hinh.lay('lam_sach', 'giu_don_tra_hang')}"
+    )
     logger.info(
-        "Ket thuc lam-sach | Vao: %d | Ra: %d | Khong khop dan so: %d | Thong ke: %s",
+        "Ket thuc lam-sach | Vao: %d | Ra: %d | Bi loai: %d | Ly do: %s | Thong ke: %s",
         so_dong_vao,
-        len(df_sach),
-        bo_hop_nhat.so_dong_khong_khop,
+        so_dong_ra,
+        so_dong_bi_loai,
+        ly_do_loai,
         thong_ke,
     )
     print("[xong] lam-sach")
@@ -276,7 +284,7 @@ def giai_doan_bieu_do(
 
     df_sach = pd.read_parquet(tep_sach)
     logger.info("Bat dau giai doan: bieu-do | So dong vao: %d", len(df_sach))
-    ds_hinh = ve_bieu_do(df_sach, thu_muc_hinh, cau_hinh=cau_hinh)
+    ds_hinh = BoVeBieuDo(cau_hinh).ve_tat_ca(df_sach, thu_muc_hinh)
 
     if tep_tom_tat.is_file():
         with open(tep_tom_tat, "r", encoding="utf-8") as f:
