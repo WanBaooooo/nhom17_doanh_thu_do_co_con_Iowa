@@ -5,7 +5,8 @@ from pathlib import Path
 import pandas as pd
 import pytest
 import yaml
-from tieu_thu_iowa.lam_sach import CauHinh
+
+from tieu_thu_iowa.cau_hinh import CauHinh
 from tieu_thu_iowa.lam_sach import (
     BoHopNhat,
     BoLamSach,
@@ -104,17 +105,18 @@ def test_chuan_hoa_dan_so_rong_sau_khi_loc_nam() -> None:
 # 2. KIEM THU BAT BIEN TINH TAY (Toan phu trach)
 #
 # Dap so tinh tay tren giao_dich_bat_bien.csv voi cau_hinh.yaml.
-# thong_ke dem tren bang 'truoc' nguyen ban 7 dong:
+# thong_ke doi chieu giua 'truoc' (loc ve pham vi Q4 gom 6 dong, bo INV-006
+# ngay 2024-09-10) va 'sau = lam_sach(truoc)' (5 dong):
+#   gia_tri_thieu      = 3   INV-003 thieu 3 o (store_address, store_city,
+#                            store_zip_code); sau lam_sach duoc dien bu du -> 0.
 #   ban_ghi_trung      = 1   INV-001 lap hai lan, giong het tung o.
-#   gia_tri_thieu      = 2   'truoc' thieu 3 o (INV-003: store_address, store_city,
-#                            store_zip_code); sau chuan hoa con 1 o thieu vi
-#                            store_zip_code la cot float, khong dien "UNKNOWN".
-#   kieu_sai           = 48  ordered_on 7 o + cot ma: store_no 7, store_zip_code 6,
-#                            county_fips_code 7, category_code 7, vendor_number 7,
-#                            item_no 7.
+#   kieu_sai           = 41  ordered_on 6 o + cot ma da ep sang string:
+#                            store_no 6, store_zip_code 5 (tru o NA o INV-003),
+#                            county_fips_code 6, category_code 6,
+#                            vendor_number 6, item_no 6.
 #   danh_muc_chuan_hoa = 4   INV-001 (2 dong) x store_name, vendor_name co hai dau
 #                            cach lien nhau.
-# Nhom san pham theo thu tu 7 dong: Vodka, Vodka, Whiskey, Rum, Rum, Liqueurs, Vodka.
+# Nhom san pham (sau lam_sach, 5 dong Q4): Vodka, Whiskey, Rum, Rum, Liqueurs.
 # Hop nhat voi dan so 2024: INV-005 (fips 19999) la dong duy nhat khong khop.
 # =====================================================================
 
@@ -124,13 +126,13 @@ def test_thong_ke_lam_sach_bat_bien() -> None:
     truoc = pd.read_csv(TEP_GIAO_DICH)
     ban_goc = truoc.copy()
 
-    sau = BoLamSach().chuan_hoa_danh_muc(truoc)
+    sau = lam_sach(truoc)
     ket_qua = thong_ke_lam_sach(truoc, sau)
 
     assert ket_qua == {
-        "gia_tri_thieu": 2,
+        "gia_tri_thieu": 3,
         "ban_ghi_trung": 1,
-        "kieu_sai": 48,
+        "kieu_sai": 41,
         "danh_muc_chuan_hoa": 4,
     }
     assert all(type(gia_tri) is int for gia_tri in ket_qua.values())
@@ -138,12 +140,10 @@ def test_thong_ke_lam_sach_bat_bien() -> None:
     pd.testing.assert_frame_equal(truoc, ban_goc)
     assert list(sau["nhom_san_pham"]) == [
         "Vodka",
-        "Vodka",
         "Whiskey",
         "Rum",
         "Rum",
         "Liqueurs",
-        "Vodka",
     ]
 
 
@@ -185,7 +185,73 @@ def test_lam_sach_toan_trinh_bat_bien() -> None:
     assert don_theo_ma.loc["RINV-004", "sales_bottles"] == -2
 
 
-# ==============================================================
+def test_thong_ke_lam_sach_khong_tron_pham_vi_va_trung_sau_chuan_hoa() -> None:
+    """thong_ke khong dem nham NA ngoai pham vi thoi gian/cot bi xoa 
+    va bat trung lap sau chuan hoa."""
+    df_mau = pd.DataFrame(
+        {
+            "invoice_id": ["INV-Q1", "INV-Q4"],
+            "ordered_on": ["2024-02-15", "2024-10-15"],
+            "store_no": [1, 2],
+            "store_name": ["A", "B"],
+            "store_address": [None, "100 MAIN"],
+            "store_city": [None, "AMES"],
+            "store_zip_code": [50010.0, 50010.0],
+            "county_fips_code": [19169.0, 19169.0],
+            "county_name": ["STORY", "STORY"],
+            "category_code": [1031200, 1031200],
+            "category_name": ["VODKA", "VODKA"],
+            "vendor_number": [260, 260],
+            "vendor_name": ["V", "V"],
+            "item_no": [1, 1],
+            "im_desc": ["D", "D"],
+            "sales_bottles": [1, 1],
+            "sales_dollars": [10.0, 10.0],
+            "sales_liters": [1.0, 1.0],
+            "cot_phu_rong": [None, None],
+        } 
+    )
+    tk_loc = thong_ke_lam_sach(df_mau, lam_sach(df_mau))
+    assert tk_loc["gia_tri_thieu"] == 0
+
+    df_trung = pd.concat([df_mau.iloc[[1]], df_mau.iloc[[1]]], ignore_index=True)
+    df_trung.loc[1, "store_name"] = "  B  "
+    tk_trung = thong_ke_lam_sach(df_trung, lam_sach(df_trung))
+    assert tk_trung["ban_ghi_trung"] == 1
+
+    tk_khong_doi = thong_ke_lam_sach(df_mau, df_mau.copy())
+    assert tk_khong_doi["kieu_sai"] == 0
+
+
+def test_bo_hop_nhat_chuan_hoa_fips_va_dan_so_bien() -> None:
+    """chuan_hoa_ma_fips khong ep rong thanh 00000; chuan_hoa_dan_so loc population <= 0."""
+    kq_fips = BoHopNhat.chuan_hoa_ma_fips(
+        pd.Series(["", "  ", "19153.00", "123", "NA", "UNKNOWN", None])
+    )
+    assert pd.isna(kq_fips.iloc[0])
+    assert pd.isna(kq_fips.iloc[1])
+    assert pd.isna(kq_fips.iloc[6])
+    assert kq_fips.iloc[2] == "19153"
+    assert kq_fips.iloc[3] == "00123"
+    assert kq_fips.iloc[4] == "NA"
+    assert kq_fips.iloc[5] == "UNKNOWN"
+
+    bo_hn = BoHopNhat()
+    df_ds = pd.DataFrame(
+        {
+            "county_fips_code": ["19153", "19113", "19001"],
+            "geographic_name": ["Polk", "Linn", "Adair"],
+            "calendar_year": [2024, 2024, 2024],
+            "population": [500000, 0, -500],
+        }
+    )
+    df_sach = bo_hn.chuan_hoa_dan_so(df_ds)
+    assert df_sach["population"].tolist() == [500000]
+
+    with pytest.raises(BangRongError):
+        bo_hn.chuan_hoa_dan_so(df_ds.iloc[1:].copy())
+
+
 
 # ==============================================================
 # TEST EP KIEU DU LIEU & XU LY DON TRA HANG (TRI)
