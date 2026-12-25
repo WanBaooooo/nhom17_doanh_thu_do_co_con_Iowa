@@ -9,7 +9,7 @@
   "cau_hoi": "Trong Quy 4 nam 2024 (01/10/2024-31/12/2024), doanh thu (USD) va so chai do uong co con ban ra tren moi 1.000 dan chenh lech bao nhieu lan giua quan cao nhat va thap nhat o bang Iowa, va co cau ty trong doanh thu theo nhom san pham cua 5 quan co doanh thu tren 1.000 dan cao nhat khac gi so voi toan bang?",
   "nguon_du_lieu": [
     {
-      "ten": "Iowa Liquor Sales Q4 2024",
+      "ten": "Iowa Liquor Sales (Quý 4/2024)",
       "loai": "csv",
       "duong_dan": "data/raw/iowa_liquor_sales_2024_1261_rows"
     },
@@ -94,5 +94,5 @@
   ],
   "seed": 202617,
   "phien_ban_python": "3.14.7",
-  "thoi_gian_chay_giay": 18.44
+  "thoi_gian_chay_giay": 551.57
 }
