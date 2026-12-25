@@ -187,7 +187,73 @@ def test_lam_sach_toan_trinh_bat_bien() -> None:
     assert don_theo_ma.loc["RINV-004", "sales_bottles"] == -2
 
 
-# ==============================================================
+def test_thong_ke_lam_sach_khong_tron_pham_vi_va_trung_sau_chuan_hoa() -> None:
+    """thong_ke khong dem nham NA ngoai pham vi thoi gian/cot bi xoa 
+    va bat trung lap sau chuan hoa."""
+    df_mau = pd.DataFrame(
+        {
+            "invoice_id": ["INV-Q1", "INV-Q4"],
+            "ordered_on": ["2024-02-15", "2024-10-15"],
+            "store_no": [1, 2],
+            "store_name": ["A", "B"],
+            "store_address": [None, "100 MAIN"],
+            "store_city": [None, "AMES"],
+            "store_zip_code": [50010.0, 50010.0],
+            "county_fips_code": [19169.0, 19169.0],
+            "county_name": ["STORY", "STORY"],
+            "category_code": [1031200, 1031200],
+            "category_name": ["VODKA", "VODKA"],
+            "vendor_number": [260, 260],
+            "vendor_name": ["V", "V"],
+            "item_no": [1, 1],
+            "im_desc": ["D", "D"],
+            "sales_bottles": [1, 1],
+            "sales_dollars": [10.0, 10.0],
+            "sales_liters": [1.0, 1.0],
+            "cot_phu_rong": [None, None],
+        } 
+    )
+    tk_loc = thong_ke_lam_sach(df_mau, lam_sach(df_mau))
+    assert tk_loc["gia_tri_thieu"] == 0
+
+    df_trung = pd.concat([df_mau.iloc[[1]], df_mau.iloc[[1]]], ignore_index=True)
+    df_trung.loc[1, "store_name"] = "  B  "
+    tk_trung = thong_ke_lam_sach(df_trung, lam_sach(df_trung))
+    assert tk_trung["ban_ghi_trung"] == 1
+
+    tk_khong_doi = thong_ke_lam_sach(df_mau, df_mau.copy())
+    assert tk_khong_doi["kieu_sai"] == 0
+
+
+def test_bo_hop_nhat_chuan_hoa_fips_va_dan_so_bien() -> None:
+    """chuan_hoa_ma_fips khong ep rong thanh 00000; chuan_hoa_dan_so loc population <= 0."""
+    kq_fips = BoHopNhat.chuan_hoa_ma_fips(
+        pd.Series(["", "  ", "19153.00", "123", "NA", "UNKNOWN", None])
+    )
+    assert pd.isna(kq_fips.iloc[0])
+    assert pd.isna(kq_fips.iloc[1])
+    assert pd.isna(kq_fips.iloc[6])
+    assert kq_fips.iloc[2] == "19153"
+    assert kq_fips.iloc[3] == "00123"
+    assert kq_fips.iloc[4] == "NA"
+    assert kq_fips.iloc[5] == "UNKNOWN"
+
+    bo_hn = BoHopNhat()
+    df_ds = pd.DataFrame(
+        {
+            "county_fips_code": ["19153", "19113", "19001"],
+            "geographic_name": ["Polk", "Linn", "Adair"],
+            "calendar_year": [2024, 2024, 2024],
+            "population": [500000, 0, -500],
+        }
+    )
+    df_sach = bo_hn.chuan_hoa_dan_so(df_ds)
+    assert df_sach["population"].tolist() == [500000]
+
+    with pytest.raises(BangRongError):
+        bo_hn.chuan_hoa_dan_so(df_ds.iloc[1:].copy())
+
+
 
 # ==============================================================
 # TEST EP KIEU DU LIEU & XU LY DON TRA HANG (TRI)
