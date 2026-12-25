@@ -170,7 +170,6 @@ def test_lam_sach_toan_trinh_bat_bien() -> None:
 
     df_sach = lam_sach(truoc)
 
-    # 1. Bang goc khong bi thay doi
     pd.testing.assert_frame_equal(truoc, ban_goc)
 
     # 2. Xoa 1 dong trung (INV-001 lap); xoa 2 cot rong 100%
@@ -180,7 +179,6 @@ def test_lam_sach_toan_trinh_bat_bien() -> None:
     assert "state_bottle_retail" not in df_sach.columns
     assert "nhom_san_pham" in df_sach.columns
 
-    # 3. Kiem tra chuan hoa ma FIPS (19113.0 -> "19113"), ngay thang va don am
     don_theo_ma = df_sach.set_index("invoice_id")
     assert don_theo_ma.loc["INV-001", "county_fips_code"] == "19113"
     assert pd.api.types.is_datetime64_any_dtype(df_sach["ordered_on"])
@@ -301,16 +299,28 @@ def test_ep_kieu_du_lieu_va_tinh_gallon() -> None:
     assert list(ket_qua["category_code"]) == ["1011100", "1031100"]
     assert list(ket_qua["vendor_number"]) == ["260", "434"]
     assert list(ket_qua["item_no"]) == ["11296", "36308"]
-    assert (
-        pytest.approx(ket_qua.loc[0, "sales_gallons"], rel=1e-7) == 10.0 * 0.264172052
-    )
-    assert (
-        pytest.approx(ket_qua.loc[1, "sales_gallons"], rel=1e-7) == -2.25 * 0.264172052
-    )
+    assert pytest.approx(ket_qua.loc[0, "sales_gallons"], rel=1e-7) == 10.0 * 0.264172052
+    assert pytest.approx(ket_qua.loc[1, "sales_gallons"], rel=1e-7) == -2.25 * 0.264172052
+
+
+def test_xu_ly_don_tra_hang_tren_tep_mau() -> None:
+    bo_lam_sach = BoLamSach()
+    truoc = pd.read_csv(TEP_GIAO_DICH)
+    da_ep_kieu = bo_lam_sach.ep_kieu_du_lieu(truoc)
+    ket_qua = bo_lam_sach.xu_ly_don_tra_hang(da_ep_kieu)
+
+    assert len(ket_qua) == 7
+    assert "tra_hang" in ket_qua.columns
+    assert ket_qua["tra_hang"].dtype == bool
+
+    theo_ma = ket_qua.set_index("invoice_id")
+    assert bool(theo_ma.loc["RINV-004", "tra_hang"]) is True
+    assert bool(theo_ma.loc["INV-002", "tra_hang"]) is False
+    assert theo_ma.loc["RINV-004", "sales_bottles"] == -2
+    assert theo_ma.loc["RINV-004", "county_fips_code"] == "19153"
 
 
 def test_ep_kieu_du_lieu_ngay_khong_hop_le() -> None:
-    """Gia tri ngay khong hop le o ordered_on phai nem LoiDuLieuError."""
     df_loi = pd.DataFrame(
         {
             "invoice_id": ["INV-001"],

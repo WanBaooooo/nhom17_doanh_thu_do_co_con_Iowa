@@ -1,10 +1,9 @@
-"""Khung lop lam sach, hop nhat du lieu va thong ke khuyet tat."""
-
 import logging
+import numpy as np
 import pandas as pd
 
 from .cau_hinh import CauHinh
-from .lop_co_so import BangRongError, ThieuCotError, LoiDuLieuError
+from .lop_co_so import BangRongError, LoiCauHinhError, LoiDuLieuError, ThieuCotError
 
 logger = logging.getLogger(__name__)
 
@@ -107,7 +106,7 @@ class BoLamSach:
                     so_gan_mac_dinh += so_thieu
 
         logger.info(
-            "Da xu ly gia tri thieu: bo %d cot rong, " \
+            "Da xu ly gia tri thieu: bo %d cot rong, "
             "dien bu %d o theo store_no, gan '%s' cho %d o.",
             len(cot_can_xoa),
             so_dien_bu,
@@ -148,7 +147,8 @@ class BoLamSach:
         ket_qua = df.copy()
 
         ngay_goc = ket_qua["ordered_on"]
-        ngay_ep = pd.to_datetime(ngay_goc, errors="coerce")
+        chuoi_ngay = ngay_goc.astype("string").str.strip()
+        ngay_ep = pd.to_datetime(chuoi_ngay, format="mixed", errors="coerce")
         so_loi_ngay = int((ngay_goc.notna() & ngay_ep.isna()).sum())
         if so_loi_ngay > 0:
             raise LoiDuLieuError(
@@ -183,77 +183,90 @@ class BoLamSach:
                     raise LoiDuLieuError(
                         f"Co {so_loi} gia tri so khong hop le o cot {cot}."
                     )
+                if np.isinf(so_ep.dropna()).any():
+                    raise LoiDuLieuError(
+                        f"Cot '{cot}' chua gia tri vo cuc (inf/-inf)."
+                    )
+                if cot in {"pack", "bottle_volume_ml"} and (so_ep.dropna() <= 0).any():
+                    raise LoiDuLieuError(f"Cot '{cot}' phai > 0.")
                 ket_qua[cot] = so_ep
 
         he_so_gallon = float(self._cau_hinh.lay("lam_sach", "he_so_lit_sang_gallon"))
         ket_qua["sales_gallons"] = ket_qua["sales_liters"] * he_so_gallon
 
-        logger.info(
-            "Da ep kieu du lieu va tinh sales_gallons cho %d dong.", len(ket_qua)
-        )
+        logger.info("Da ep kieu du lieu va tinh gallon cho %d dong.", len(ket_qua))
         return ket_qua
 
     def xu_ly_don_tra_hang(self, df: pd.DataFrame) -> pd.DataFrame:
-        """Gan co don tra hang va loc bo don am neu cau hinh khong giu lai (Tri phu trach).
+        """Gan co tra hang va loc bo don am neu cau hinh khong giu lai.
 
         Tham so:
-            df: bang du lieu giao dich (nen goi sau ep_kieu_du_lieu).
+            df: bang du lieu giao dich da ep kieu du lieu.
 
         Tra ve:
-            Ban sao DataFrame co cot co tra hang theo cau hinh
-            va da loc bo don am neu giu_don_tra_hang la False.
+            Ban sao DataFrame co cot co tra hang va da loc bo don am (neu can).
 
         Ngoai le:
-            BangRongError: khi bang du lieu dau vao rong.
-            ThieuCotError: khi bang thieu cot invoice_id hoac cac cot san luong/doanh thu.
-            LoiDuLieuError: khi gia tri o cac cot so sanh am khong hop le.
+            BangRongError: khi bang dau vao rong hoac rong sau khi loc don tra hang.
+            ThieuCotError: khi thieu cot invoice_id, sales_bottles, sales_dollars, sales_liters.
+            LoiCauHinhError: khi cau hinh giu_don_tra_hang hoac tien_to khong hop le.
         """
         if df.empty:
             raise BangRongError("Bang du lieu dau vao rong.")
 
-        cac_cot_so = ["sales_bottles", "sales_dollars", "sales_liters"]
-        cot_bat_buoc = ["invoice_id", *cac_cot_so]
+        cot_bat_buoc = ["invoice_id", "sales_bottles", "sales_dollars", "sales_liters"]
         thieu = [c for c in cot_bat_buoc if c not in df.columns]
         if thieu:
             raise ThieuCotError(f"Thieu cot bat buoc: {', '.join(thieu)}")
 
         ket_qua = df.copy()
 
-        for cot in cac_cot_so:
-            if not pd.api.types.is_numeric_dtype(ket_qua[cot]):
-                raise LoiDuLieuError(
-                    f"Cot {cot} chua phai kieu so. Hay goi ep_kieu_du_lieu truoc."
-                )
+        try:
+            tien_to = self._cau_hinh.lay("lam_sach", "tien_to_don_tra_hang")
+        except LoiCauHinhError:
+            tien_to = "RINV-"
+        tien_to_str = str(tien_to).strip().upper()
+        if not tien_to_str:
+            raise LoiCauHinhError("tien_to_don_tra_hang khong duoc rong.")
 
-        tien_to = str(self._cau_hinh.lay("lam_sach", "tien_to_don_tra_hang")).upper()
         ma_don = ket_qua["invoice_id"].astype("string").str.strip().str.upper()
         la_don_am = (
-            ma_don.str.startswith(tien_to, na=False)
+            ma_don.str.startswith(tien_to_str, na=False)
             | (ket_qua["sales_bottles"] < 0)
             | (ket_qua["sales_dollars"] < 0)
             | (ket_qua["sales_liters"] < 0)
         )
 
         cot_co = str(self._cau_hinh.lay("lam_sach", "cot_co_tra_hang"))
-        giu_don_am = bool(self._cau_hinh.lay("lam_sach", "giu_don_tra_hang"))
+        giu_don_am = self._cau_hinh.lay("lam_sach", "giu_don_tra_hang")
+        if isinstance(giu_don_am, str):
+            val = giu_don_am.strip().lower()
+            if val in {"true", "1", "yes"}:
+                giu_don_am = True
+            elif val in {"false", "0", "no"}:
+                giu_don_am = False
+            else:
+                raise LoiCauHinhError(f"giu_don_tra_hang khong hop le: {giu_don_am}")
+        else:
+            giu_don_am = bool(giu_don_am)
 
         ket_qua[cot_co] = la_don_am.fillna(False).astype(bool)
         so_don_tra_hang = int(ket_qua[cot_co].sum())
         if not giu_don_am:
             ket_qua = ket_qua.loc[~ket_qua[cot_co]].reset_index(drop=True)
+            if ket_qua.empty:
+                raise BangRongError("Bang du lieu rong sau khi loc bo don tra hang.")
 
         logger.info(
-            "Da xu ly don tra hang: phat_hien=%d dong, giu_lai=%s, con_lai=%d dong.",
-            so_don_tra_hang,
-            giu_don_am,
+            "Da xu ly don tra hang: tong=%d dong, don_tra_hang=%d dong.",
             len(ket_qua),
+            so_don_tra_hang,
         )
         return ket_qua
 
     def _chuan_hoa_chuoi(self, df: pd.DataFrame) -> None:
         """Chuan hoa cot chuoi."""
         gia_tri_mac_dinh: str = self._cau_hinh.lay("lam_sach", "gia_tri_mac_dinh_thieu")
-
         ds_cot_chuoi: list[str] = self._cau_hinh.lay("lam_sach", "cot_chuoi_chuan_hoa")
         for cot in ds_cot_chuoi:
             if cot in df.columns:
@@ -305,9 +318,7 @@ class BoLamSach:
                 )
 
                 # Bang_mode: Anh xa cot_id -> cot_ten co tan suat lon nhat
-                bang_mode = tan_suat.drop_duplicates(subset=["id"]).set_index("id")[
-                    "ten"
-                ]
+                bang_mode = tan_suat.drop_duplicates(subset=["id"]).set_index("id")["ten"]
 
                 df[cot_ten] = khoa_id.map(bang_mode).fillna(df[cot_ten])
 
@@ -335,7 +346,7 @@ class BoLamSach:
 
         Ngoai le:
             ThieuCotError: khi thieu cot category_name hoac county_name.
-            BangRongError: khi bang du lieu rong
+            BangRongError: khi bang du lieu rong.
         """
         if df.empty:
             raise BangRongError("Bang du lieu dau vao rong")
@@ -700,7 +711,6 @@ class BoHopNhat:
             ThieuCotError: khi thieu cot bat buoc o bang giao_dich hoac dan_so.
             BangRongError: khi bang giao_dich hoac dan_so rong (hoac khong co du lieu nam loc).
         """
-
         self._kiem_tra_cot(giao_dich, ["county_fips_code"], "giao_dich")
         df_gd = giao_dich.copy()
         df_gd["county_fips_code"] = self.chuan_hoa_ma_fips(df_gd["county_fips_code"])

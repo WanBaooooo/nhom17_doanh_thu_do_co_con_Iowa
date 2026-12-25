@@ -1,5 +1,6 @@
 """Doc va kiem tra cac tham so tu tep cau_hinh.yaml."""
 
+import copy
 from pathlib import Path
 from typing import Any
 
@@ -38,8 +39,26 @@ class CauHinh:
         Ngoai le:
             LoiCauHinhError: khi cau hinh thieu khoa bat buoc hoac sai kieu.
         """
-        self._du_lieu = self.kiem_tra_cau_truc(du_lieu)
+        self._du_lieu = copy.deepcopy(self.kiem_tra_cau_truc(du_lieu))
         self._duong_dan_tep = Path(duong_dan_tep)
+
+    @staticmethod
+    def _ep_so_nguyen(gia_tri: Any, ten_tham_so: str) -> int:
+        """Ep gia tri cau hinh sang so nguyen va tu choi kieu bool hoac sai kieu."""
+        if isinstance(gia_tri, bool) or not isinstance(gia_tri, (int, str)):
+            raise LoiCauHinhError(
+                f"Tham so '{ten_tham_so}' trong cau hinh phai la so nguyen hop le."
+            )
+        if isinstance(gia_tri, str) and not gia_tri.strip():
+            raise LoiCauHinhError(
+                f"Tham so '{ten_tham_so}' trong cau hinh phai la so nguyen hop le."
+            )
+        try:
+            return int(gia_tri)
+        except (TypeError, ValueError) as err:
+            raise LoiCauHinhError(
+                f"Tham so '{ten_tham_so}' trong cau hinh phai la so nguyen hop le."
+            ) from err
 
     @staticmethod
     def kiem_tra_cau_truc(du_lieu: object) -> dict[str, Any]:
@@ -59,6 +78,12 @@ class CauHinh:
         thieu = [k for k in CauHinh.KHOA_BAT_BUOC if k not in du_lieu]
         if thieu:
             raise LoiCauHinhError(f"cau_hinh.yaml thieu muc bat buoc: {', '.join(thieu)}")
+        sai_kieu = [k for k in CauHinh.KHOA_BAT_BUOC if not isinstance(du_lieu[k], dict)]
+        if sai_kieu:
+            raise LoiCauHinhError(
+                f"Cac muc sau trong cau_hinh.yaml phai la anh xa khoa-gia tri: "
+                f"{', '.join(sai_kieu)}"
+            )
         return du_lieu
 
     @classmethod
@@ -97,24 +122,25 @@ class CauHinh:
         Ngoai le:
             LoiCauHinhError: khi nhom hoac khoa khong ton tai.
         """
-        if nhom not in self._du_lieu or khoa not in self._du_lieu[nhom]:
+        nhom_du_lieu = self._du_lieu.get(nhom)
+        if not isinstance(nhom_du_lieu, dict) or khoa not in nhom_du_lieu:
             raise LoiCauHinhError(f"Khong tim thay tham so '{nhom}.{khoa}' trong cau hinh.")
-        return self._du_lieu[nhom][khoa]
+        return nhom_du_lieu[khoa]
 
     @property
     def du_lieu(self) -> dict[str, Any]:
-        """Tra ve ban sao tu dien cau hinh goc.
+        """Tra ve ban sao sau (deep copy) tu dien cau hinh goc.
 
         Tham so:
             Khong co.
 
         Tra ve:
-            Ban sao dict chua toan bo tham so cau hinh.
+            Ban sao doc lap cua dict chua toan bo tham so cau hinh.
 
         Ngoai le:
             Khong co.
         """
-        return dict(self._du_lieu)
+        return copy.deepcopy(self._du_lieu)
 
     @property
     def dpi(self) -> int:
@@ -127,9 +153,9 @@ class CauHinh:
             So nguyen DPI (toi thieu 150).
 
         Ngoai le:
-            LoiCauHinhError: khi DPI nho hon 150.
+            LoiCauHinhError: khi bieu_do.dpi thieu, khong phai so nguyen hoac nho hon 150.
         """
-        gia_tri = int(self.lay("bieu_do", "dpi"))
+        gia_tri = self._ep_so_nguyen(self.lay("bieu_do", "dpi"), "bieu_do.dpi")
         if gia_tri < 150:
             raise LoiCauHinhError("Gia tri bieu_do.dpi phai tu 150 tro len.")
         return gia_tri
@@ -145,9 +171,9 @@ class CauHinh:
             So nguyen seed.
 
         Ngoai le:
-            LoiCauHinhError: khi thieu khoa du_an.seed.
+            LoiCauHinhError: khi du_an.seed thieu hoac khong phai so nguyen hop le.
         """
-        return int(self.lay("du_an", "seed"))
+        return self._ep_so_nguyen(self.lay("du_an", "seed"), "du_an.seed")
 
     def __repr__(self) -> str:
         """Tra ve chuoi mo ta doi tuong cau hinh.
@@ -161,7 +187,8 @@ class CauHinh:
         Ngoai le:
             Khong co.
         """
-        return f"CauHinh(tep='{self._duong_dan_tep}', seed={self.seed})"
+        seed_hien_thi = self._du_lieu.get("du_an", {}).get("seed")
+        return f"CauHinh(tep='{self._duong_dan_tep}', seed={seed_hien_thi})"
 
     def __eq__(self, other: object) -> bool:
         """So sanh hai doi tuong CauHinh dua tren noi dung tham so.
