@@ -84,7 +84,7 @@ class BoPhanTich:
 
         Ngoai le:
             ThieuCotError: khi cot yeu cau khong ton tai trong bang du lieu.
-            TypeError: khi khoa khong phai str hoac list[str].
+            LoiDuLieuError: khi khoa khong phai str hoac list[str].
         """
         if isinstance(khoa, str):
             if khoa not in self._df.columns:
@@ -93,7 +93,9 @@ class BoPhanTich:
         if isinstance(khoa, list):
             self.kiem_tra_cot(khoa)
             return self._df[khoa].copy()
-        raise TypeError("Khoa truy cap phai la ten cot (str) hoac danh sach cot (list[str]).")
+        raise LoiDuLieuError(
+            "Khoa truy cap phai la ten cot (str) hoac danh sach cot (list[str])."
+        )
 
     def kiem_tra_cot(self, cac_cot: list[str]) -> None:
         """Kiem tra su ton tai cua danh sach cot bat buoc trong bang du lieu.
@@ -153,7 +155,8 @@ class BoPhanTich:
             Khong co.
 
         Tra ve:
-            Bang DataFrame chi so theo tung county_fips_code sap xep giam dan theo doanh thu binh quan.
+            Bang DataFrame chi so theo tung county_fips_code 
+            sap xep giam dan theo doanh thu binh quan.
 
         Ngoai le:
             ThieuCotError: khi thieu cac cot ma quan, dan so hoac doanh so.
@@ -268,7 +271,7 @@ class BoPhanTich:
                     "so_chai_tren_1000_dan": chai_1000_top,
                 },
                 {
-                    "nhom_so_sanh": "Toan bang Iowa",
+                    "nhom_so_sanh": str(self._cau_hinh.lay("phan_tich", "nhan_toan_bang")),
                     "so_quan": int(len(df_quan)),
                     "tong_dan_so": int(tong_dan_bang),
                     "ty_trong_dan_so_pct": 100.0,
@@ -520,14 +523,12 @@ class BoPhanTich:
 def tong_hop(
     df: pd.DataFrame,
     theo: list[str],
-    cau_hinh: CauHinh | None = None,
 ) -> pd.DataFrame:
     """Ham cong khai gom nhom bang du lieu theo danh sach cot va tinh tong hop doanh so.
 
     Tham so:
         df: bang du lieu giao dich can tong hop.
         theo: danh sach ten cot dung de gom nhom.
-        cau_hinh: doi tuong CauHinh (tuy chon).
 
     Tra ve:
         Bang DataFrame tong hop da sap xep giam dan theo doanh thu.
@@ -536,18 +537,16 @@ def tong_hop(
         BangRongError: khi bang du lieu dau vao rong.
         ThieuCotError: khi danh sach `theo` rong hoac thieu cot can thiet.
     """
-    return BoPhanTich(df, cau_hinh=cau_hinh).tong_hop(theo)
+    return BoPhanTich(df).tong_hop(theo)
 
 
 def tra_loi_cau_hoi(
     df: pd.DataFrame,
-    cau_hinh: CauHinh | None = None,
 ) -> dict[str, object]:
     """Ham cong khai tinh toan cac chi so chinh de tra loi cau hoi nghien cuu.
 
     Tham so:
         df: bang du lieu sach da hop nhat dan so.
-        cau_hinh: doi tuong CauHinh (tuy chon).
 
     Tra ve:
         Tu dien chua ket qua phan tich chenh lech tieu thu giua cac quan va top N quan.
@@ -557,4 +556,4 @@ def tra_loi_cau_hoi(
         ThieuCotError: khi thieu cot bat buoc.
         LoiDuLieuError: khi khong co ban ghi dan so hop le (> 0).
     """
-    return BoPhanTich(df, cau_hinh=cau_hinh).tra_loi_cau_hoi()
+    return BoPhanTich(df).tra_loi_cau_hoi()

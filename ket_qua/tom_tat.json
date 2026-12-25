@@ -1,0 +1,98 @@
+{
+  "nhom": "17",
+  "thanh_vien": [
+    "25280095",
+    "25280075",
+    "25280109",
+    "25280076"
+  ],
+  "cau_hoi": "Trong Quy 4 nam 2024 (01/10/2024-31/12/2024), doanh thu (USD) va so chai do uong co con ban ra tren moi 1.000 dan chenh lech bao nhieu lan giua quan cao nhat va thap nhat o bang Iowa, va co cau ty trong doanh thu theo nhom san pham cua 5 quan co doanh thu tren 1.000 dan cao nhat khac gi so voi toan bang?",
+  "nguon_du_lieu": [
+    {
+      "ten": "Iowa Liquor Sales Q4 2024",
+      "loai": "csv",
+      "duong_dan": "data/raw/iowa_liquor_sales_2024_1261_rows"
+    },
+    {
+      "ten": "County Population in Iowa",
+      "loai": "json",
+      "duong_dan": "data/raw/county_population_in_iowa_by_year_707_rows.json"
+    }
+  ],
+  "so_dong_tho": 2590975,
+  "so_dong_sach": 685345,
+  "thong_ke_lam_sach": {
+    "gia_tri_thieu": 2110,
+    "ban_ghi_trung": 0,
+    "kieu_sai": 18135981,
+    "danh_muc_chuan_hoa": 645496
+  },
+  "ket_qua": {
+    "so_quan_phan_tich": 99,
+    "quan_cao_nhat": "DICKINSON",
+    "doanh_thu_1000_dan_cao_nhat_usd": 65041.42,
+    "so_chai_1000_dan_cao_nhat": 3800.53,
+    "quan_thap_nhat": "DAVIS",
+    "doanh_thu_1000_dan_thap_nhat_usd": 4190.84,
+    "so_chai_1000_dan_thap_nhat": 294.79,
+    "trung_vi_doanh_thu_1000_dan_usd": 26651.81,
+    "trung_vi_so_chai_1000_dan": 1817.58,
+    "ty_so_cao_tren_thap": 15.52,
+    "top_5_quan": [
+      {
+        "county_fips_code": "19059",
+        "county_name": "DICKINSON",
+        "doanh_thu_tren_1000_dan_usd": 65041.42,
+        "so_chai_tren_1000_dan": 3800.53
+      },
+      {
+        "county_fips_code": "19045",
+        "county_name": "CLINTON",
+        "doanh_thu_tren_1000_dan_usd": 64602.59,
+        "so_chai_tren_1000_dan": 4159.51
+      },
+      {
+        "county_fips_code": "19033",
+        "county_name": "CERRO GORDO",
+        "doanh_thu_tren_1000_dan_usd": 57542.36,
+        "so_chai_tren_1000_dan": 3938.23
+      },
+      {
+        "county_fips_code": "19153",
+        "county_name": "POLK",
+        "doanh_thu_tren_1000_dan_usd": 55208.13,
+        "so_chai_tren_1000_dan": 3663.64
+      },
+      {
+        "county_fips_code": "19027",
+        "county_name": "CARROLL",
+        "doanh_thu_tren_1000_dan_usd": 47867.6,
+        "so_chai_tren_1000_dan": 2764.44
+      }
+    ],
+    "top_5_vs_toan_bang": {
+      "top_5_doanh_thu_1000_dan_usd": 56079.05,
+      "toan_bang_doanh_thu_1000_dan_usd": 38247.53,
+      "top_5_so_chai_1000_dan": 3692.59,
+      "toan_bang_so_chai_1000_dan": 2580.2,
+      "ty_trong_doanh_thu_top5_pct": 29.1,
+      "ty_trong_so_chai_top5_pct": 28.4,
+      "ty_trong_dan_so_top5_pct": 19.84
+    }
+  },
+  "hinh": [
+    "ket_qua/hinh/h1_top10_va_bottom5_doanh_thu_1000_dan.png",
+    "ket_qua/hinh/h2_tuong_quan_doanh_thu_va_so_chai_1000_dan.png",
+    "ket_qua/hinh/h3_co_cau_nhom_san_pham_top5_vs_toan_bang.png",
+    "ket_qua/hinh/h4_xu_huong_doanh_thu_theo_tuan_q4_2024.png",
+    "ket_qua/hinh/h5_so_chai_phan_phoi_theo_tuan_q4_2024.png"
+  ],
+  "bang": [
+    "ket_qua/bang/b1_tieu_thu_theo_quan.csv",
+    "ket_qua/bang/b2_tong_hop_theo_danh_muc.csv",
+    "ket_qua/bang/b3_top5_quan_vs_toan_bang.csv"
+  ],
+  "seed": 202617,
+  "phien_ban_python": "3.14.7",
+  "thoi_gian_chay_giay": 18.44
+}

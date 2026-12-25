@@ -1,10 +1,11 @@
-"""Kiem thu ca bien bang rong va kiem thu bat bien tinh tay cho mo-dun lam_sach."""
+"""Kiem thu don vi, ca bien va kiem thu bat bien tinh tay cho mo-dun lam_sach."""
 
 from pathlib import Path
 
 import pandas as pd
 import pytest
-
+import yaml
+from tieu_thu_iowa.lam_sach import CauHinh
 from tieu_thu_iowa.lam_sach import (
     BoHopNhat,
     BoLamSach,
@@ -19,6 +20,12 @@ TEP_GIAO_DICH = DU_LIEU_MAU / "giao_dich_bat_bien.csv"
 TEP_DAN_SO = DU_LIEU_MAU / "dan_so_bat_bien.json"
 
 COT_DAN_SO = ["county_fips_code", "geographic_name", "calendar_year", "population"]
+
+
+# =====================================================================
+# 1. CA BIEN BANG RONG (Toan phu trach)
+# Moi ham nhan bang rong deu phai nem BangRongError, khong tra ve ket qua im lang.
+# =====================================================================
 
 
 def test_lam_sach_bang_rong() -> None:
@@ -93,6 +100,25 @@ def test_chuan_hoa_dan_so_rong_sau_khi_loc_nam() -> None:
         BoHopNhat().hop_nhat(giao_dich, chi_nam_2023)
 
 
+# =====================================================================
+# 2. KIEM THU BAT BIEN TINH TAY (Toan phu trach)
+#
+# Dap so tinh tay tren giao_dich_bat_bien.csv voi cau_hinh.yaml.
+# thong_ke dem tren bang 'truoc' nguyen ban 7 dong:
+#   ban_ghi_trung      = 1   INV-001 lap hai lan, giong het tung o.
+#   gia_tri_thieu      = 2   'truoc' thieu 3 o (INV-003: store_address, store_city,
+#                            store_zip_code); sau chuan hoa con 1 o thieu vi
+#                            store_zip_code la cot float, khong dien "UNKNOWN".
+#   kieu_sai           = 48  ordered_on 7 o + cot ma: store_no 7, store_zip_code 6,
+#                            county_fips_code 7, category_code 7, vendor_number 7,
+#                            item_no 7.
+#   danh_muc_chuan_hoa = 4   INV-001 (2 dong) x store_name, vendor_name co hai dau
+#                            cach lien nhau.
+# Nhom san pham theo thu tu 7 dong: Vodka, Vodka, Whiskey, Rum, Rum, Liqueurs, Vodka.
+# Hop nhat voi dan so 2024: INV-005 (fips 19999) la dong duy nhat khong khop.
+# =====================================================================
+
+
 def test_thong_ke_lam_sach_bat_bien() -> None:
     """Doi chieu thong_ke_lam_sach va nhom san pham voi so lieu tinh tay tren tep mau."""
     truoc = pd.read_csv(TEP_GIAO_DICH)
@@ -146,7 +172,9 @@ def test_lam_sach_toan_trinh_bat_bien() -> None:
 
     pd.testing.assert_frame_equal(truoc, ban_goc)
 
-    assert len(df_sach) == 6
+    # 2. Xoa 1 dong trung (INV-001 lap); xoa 2 cot rong 100%
+    assert len(df_sach) == 5
+    assert "INV-006" not in df_sach["invoice_id"].values
     assert "state_bottle_cost" not in df_sach.columns
     assert "state_bottle_retail" not in df_sach.columns
     assert "nhom_san_pham" in df_sach.columns
@@ -157,7 +185,15 @@ def test_lam_sach_toan_trinh_bat_bien() -> None:
     assert don_theo_ma.loc["RINV-004", "sales_bottles"] == -2
 
 
+# ==============================================================
+
+# ==============================================================
+# TEST EP KIEU DU LIEU & XU LY DON TRA HANG (TRI)
+# ==============================================================
+
+
 def test_ep_kieu_du_lieu_bang_rong_va_thieu_cot() -> None:
+    """ep_kieu_du_lieu nem BangRongError khi rong va ThieuCotError khi thieu cot."""
     bo_lam_sach = BoLamSach()
     with pytest.raises(BangRongError):
         bo_lam_sach.ep_kieu_du_lieu(pd.DataFrame())
@@ -167,7 +203,8 @@ def test_ep_kieu_du_lieu_bang_rong_va_thieu_cot() -> None:
         bo_lam_sach.ep_kieu_du_lieu(df_thieu)
 
 
-def test_ep_kieu_du_lieu_ep_kieu_va_gallon() -> None:
+def test_ep_kieu_du_lieu_va_tinh_gallon() -> None:
+    """Ep dung ngay thang, 6 ma dinh danh va tinh chinh xac sales_gallons."""
     df_mau = pd.DataFrame(
         {
             "invoice_id": ["INV-001", "RINV-002"],
@@ -235,3 +272,124 @@ def test_ep_kieu_du_lieu_ngay_khong_hop_le() -> None:
     )
     with pytest.raises(LoiDuLieuError, match="ordered_on"):
         BoLamSach().ep_kieu_du_lieu(df_loi)
+
+
+def test_ep_kieu_du_lieu_so_khong_hop_le() -> None:
+    """Gia tri khong phai so o cot so phai nem LoiDuLieuError."""
+    df_loi = pd.DataFrame(
+        {
+            "invoice_id": ["INV-001"],
+            "ordered_on": ["2024-10-15"],
+            "store_no": [2501.0],
+            "store_zip_code": [52402.0],
+            "county_fips_code": [19113.0],
+            "category_code": [1011100.0],
+            "vendor_number": [260.0],
+            "item_no": [11296.0],
+            "sales_bottles": [6],
+            "sales_dollars": ["khong-phai-so"],
+            "sales_liters": [4.5],
+        }
+    )
+    with pytest.raises(LoiDuLieuError, match="sales_dollars"):
+        BoLamSach().ep_kieu_du_lieu(df_loi)
+
+
+def test_xu_ly_don_tra_hang_bang_rong_va_thieu_cot() -> None:
+    """xu_ly_don_tra_hang nem BangRongError khi rong va ThieuCotError khi thieu cot."""
+    bo_lam_sach = BoLamSach()
+    with pytest.raises(BangRongError):
+        bo_lam_sach.xu_ly_don_tra_hang(pd.DataFrame())
+
+    df_thieu = pd.DataFrame({"ordered_on": ["2024-10-01"], "sales_bottles": [2]})
+    with pytest.raises(ThieuCotError):
+        bo_lam_sach.xu_ly_don_tra_hang(df_thieu)
+
+
+def test_xu_ly_don_tra_hang_gan_co_va_giu_don_tren_tep_mau() -> None:
+    """Gan dung co tra_hang (bool) va giu nguyen don am theo cau hinh mac dinh."""
+    truoc = pd.read_csv(TEP_GIAO_DICH)
+    ban_goc = truoc.copy()
+
+    ket_qua = BoLamSach().xu_ly_don_tra_hang(truoc)
+
+    pd.testing.assert_frame_equal(truoc, ban_goc)
+    assert len(ket_qua) == 7
+    assert "tra_hang" in ket_qua.columns
+    assert ket_qua["tra_hang"].dtype == bool
+
+    theo_ma = ket_qua.set_index("invoice_id")
+    assert bool(theo_ma.loc["RINV-004", "tra_hang"]) is True
+    assert bool(theo_ma.loc["INV-002", "tra_hang"]) is False
+    assert theo_ma.loc["RINV-004", "sales_bottles"] == -2
+
+
+def test_xu_ly_don_tra_hang_loc_bo_khi_khong_giu() -> None:
+    """Loc bo don co tien to RINV- hoac gia tri am khi giu_don_tra_hang la False."""
+    du_lieu_ch = yaml.safe_load(
+        (Path(__file__).resolve().parents[1] / "cau_hinh.yaml").read_text(
+            encoding="utf-8"
+        )
+    )
+    du_lieu_ch["lam_sach"]["giu_don_tra_hang"] = False
+    bo_lam_sach = BoLamSach(cau_hinh=CauHinh(du_lieu_ch))
+
+    df_mau = pd.DataFrame(
+        {
+            "invoice_id": ["INV-001", "RINV-002", "INV-003"],
+            "sales_bottles": [6, 2, -1],
+            "sales_dollars": [90.0, 30.0, 15.0],
+            "sales_liters": [4.5, 1.5, 0.75],
+        }
+    )
+
+    ket_qua = bo_lam_sach.xu_ly_don_tra_hang(df_mau)
+
+    assert len(ket_qua) == 1
+    assert list(ket_qua["invoice_id"]) == ["INV-001"]
+    assert list(ket_qua.index) == [0]
+    assert bool(ket_qua.loc[0, "tra_hang"]) is False
+
+
+# =====================================================================
+# 3. CA BIEN COT TOAN GIA TRI THIEU & XU LY GIA TRI THIEU (KHIEM)
+# =====================================================================
+
+
+def test_xu_ly_gia_tri_thieu_bang_rong() -> None:
+    """xu_ly_gia_tri_thieu voi bang rong phai nem BangRongError."""
+    bo_lam_sach = BoLamSach()
+    with pytest.raises(BangRongError):
+        bo_lam_sach.xu_ly_gia_tri_thieu(pd.DataFrame())
+
+
+def test_xu_ly_cot_toan_gia_tri_thieu() -> None:
+    """Kiem tra ca bien cot toan gia tri thieu, dien bu theo store_no va gan UNKNOWN."""
+    bo_lam_sach = BoLamSach()
+    df_mau = pd.DataFrame(
+        {
+            "store_no": ["1001", "1001", "1002"],
+            "county_name": ["POLK", None, None],
+            "county_fips_code": ["19153", None, None],
+            "state_bottle_cost": [None, None, None],
+            "state_bottle_retail": [None, None, None],
+        }
+    )
+    ban_goc = df_mau.copy()
+
+    ket_qua = bo_lam_sach.xu_ly_gia_tri_thieu(df_mau)
+
+    # 1. Khong lam thay doi bang goc
+    pd.testing.assert_frame_equal(df_mau, ban_goc)
+
+    # 2. Loai bo 2 cot rong 100%
+    assert "state_bottle_cost" not in ket_qua.columns
+    assert "state_bottle_retail" not in ket_qua.columns
+
+    # 3. Dien bu dong 1 theo store_no = 1001
+    assert ket_qua.loc[1, "county_name"] == "POLK"
+    assert ket_qua.loc[1, "county_fips_code"] == "19153"
+
+    # 4. Gan UNKNOWN cho dong 2 (store_no = 1002 khong co thong tin dia ly)
+    assert ket_qua.loc[2, "county_name"] == "UNKNOWN"
+    assert ket_qua.loc[2, "county_fips_code"] == "UNKNOWN"

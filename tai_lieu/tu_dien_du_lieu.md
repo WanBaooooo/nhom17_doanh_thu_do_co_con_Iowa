@@ -1,47 +1,42 @@
-# Từ điển dữ liệu — Dự án Phân tích Tiêu thụ Đồ uống có cồn Bang Iowa (Quý 4/2024)
+# Từ điển dữ liệu (Data Dictionary) - Nhóm 17
 
-Tài liệu mô tả cấu trúc, kiểu dữ liệu, ý nghĩa và đơn vị tính của hai nguồn dữ liệu thô đầu vào phục vụ quy trình nạp, làm sạch, hợp nhất và phân tích.
+## 1. Nguồn 1: Giao dịch đồ uống có cồn bang Iowa năm 2024 (CSV - 23 cột)
+Nguồn: *Iowa Liquor Sales, 2024* (Catalog Data.gov, giấy phép CC BY 4.0).
 
----
-
-## 1. Bảng giao dịch bán lẻ đồ uống có cồn (`iowa_liquor_sales_2024_1261_rows/*.csv`)
-
-* **Nguồn lưu trữ:** Thư mục `data/raw/iowa_liquor_sales_2024_1261_rows/` (gồm 5 tệp CSV chia nhỏ theo lô giao dịch năm 2024).
-* **Phạm vi lọc đầu vào:** Chỉ giữ các giao dịch phát sinh trong **Quý 4/2024** (`2024-10-01` đến `2024-12-31`).
-
-| Tên cột | Kiểu dữ liệu thô | Kiểu chuẩn sau xử lý | Đơn vị tính | Ý nghĩa & Vai trò trong phân tích | Lỗi thường gặp |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| `invoice_id` | `str` | `str` | Mã hóa đơn giao dịch duy nhất dùng để kiểm tra trùng lặp | Bắt buộc có; loại bỏ khoảng trắng thừa |
-| `ordered_on` | `str` | `datetime` | Ngày (`YYYY-MM-DD`) | Ngày phát sinh đơn hàng, dùng để lọc dữ liệu Quý 4/2024 | Cần chuẩn hóa định dạng ngày hỗn hợp |
-| `store_no` | `str` / `int` | `str` | Mã số hiệu cửa hàng bán lẻ tại bang Iowa | Giữ dạng chuỗi để tránh mất số `0` đầu |
-| `store_name` | `str` | `str` | Tên thương mại của cửa hàng bán lẻ | Có thể chứa khoảng trắng thừa |
-| `store_zip_code` | `str` / `int` | `str` | Mã vùng ZIP nơi đặt cửa hàng | Cần chuẩn hóa 5 chữ số |
-| `county_fips_code` | `str` / `int` | `str` | Mã FIPS-Mã chuẩn liên bang định danh quận/hạt (khóa nối chính với bảng dân số) | Chuẩn hóa chuỗi 5 ký tự (ví dụ: `19153`) |
-| `county_name` | `str` | `str` | Tên quận/hạt thuộc bang Iowa (ví dụ: `Polk`, `Johnson`) | Viết hoa/thường không đồng nhất (`POLK` vs `Polk`) |
-| `category_name` | `str` | `str` | Tên nhóm/dòng sản phẩm đồ uống (44 danh mục gốc) | Cần gom về 5–6 nhóm sản phẩm lớn |
-| `state_bottle_cost` | `float` / `str` | `float` | USD (`$`) | Giá nhập vào của bang cho mỗi chai đồ uống | Loại bỏ ký hiệu tiền tệ nếu có |
-| `state_bottle_retail` | `float` / `str` | `float` | USD (`$`) | Giá bán lẻ niêm yết của bang cho mỗi chai | Dùng tính biên lợi nhuận gộp |
-| `sales_bottles` | `int` / `float` | `int` |Số lượng chai được bán ra trong giao dịch | Loại bỏ giá trị âm hoặc bằng `0` |
-| `sales_dollars` | `float` / `str` | `float` | USD (`$`) | Tổng doanh thu bán hàng của giao dịch | Biến mục tiêu chính để tổng hợp doanh thu |
-| `sales_liters` | `float` / `str` | `float` | Lít (`L`) | Tổng thể tích đồ uống bán ra quy đổi sang lít | Dùng tính lượng tiêu thụ bình quân đầu người |
-
----
-
-## 2. Bảng dân số theo quận/hạt (`county_population_in_iowa_by_year_707_rows.json`)
-
-* **Nguồn lưu trữ:** Tệp `data/raw/county_population_in_iowa_by_year_707_rows.json`.
-* **Phạm vi lọc đầu vào:** Lọc theo năm tham chiếu **`calendar_year == 2024`** để khớp với kỳ giao dịch năm 2024.
-
-| Tên cột | Kiểu dữ liệu thô | Kiểu chuẩn sau xử lý | Đơn vị tính | Ý nghĩa & Vai trò trong phân tích | Lỗi thường gặp |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| `county_fips_code` | `str` / `int` | `str` | Mã FIPS | Mã định danh duy nhất của quận/hạt tại Iowa | Dùng làm khóa chính ghép với bảng giao dịch |
-| `geographic_name` | `str` | `str` | Văn bản | Tên đầy đủ khu vực hành chính (ví dụ: `Polk County, Iowa`) | Cần tách bỏ hậu tố `County, Iowa` nếu đối chiếu theo tên |
-| `calendar_year` | `int` / `str` | `int` | Năm | Năm thống kê dân số | Lọc giá trị `2024` |
-| `population` | `int` / `str` | `int` | Người | Tổng dân số ước tính của quận/hạt trong năm tương ứng | Phải lớn hơn `0` để làm mẫu số tính bình quân đầu người |
+| STT | Tên cột | Kiểu dữ liệu (sau làm sạch) | Đơn vị | Miền giá trị / Mô tả | Ghi chú xử lý làm sạch |
+| :-- | :--- | :--- | :--- | :--- | :--- |
+| 1 | `invoice_id` | `str` | Không | Mã định danh hóa đơn (vd: `INV-...`, `RINV-...`) | Giữ nguyên; mã bắt đầu bằng `RINV-` gắn cờ `tra_hang = True`. |
+| 2 | `ordered_on` | `datetime64[ns]` | Ngày | `2024-10-01` đến `2024-12-31` (Quý 4/2024) | Ép từ chuỗi sang kiểu `datetime`. |
+| 3 | `store_no` | `str` | Không | Chuỗi số mã cửa hàng | Ép sang `str`, bỏ đuôi `.0`; dùng làm khóa điền bù địa lý. |
+| 4 | `store_name` | `str` | Không | Tên cửa hàng bán lẻ | Chuẩn hóa chuỗi (xóa khoảng trắng thừa, viết hoa/thường đồng nhất); thiếu gán `"UNKNOWN"`. |
+| 5 | `store_address` | `str` | Không | Địa chỉ cửa hàng | Điền bù theo `store_no`, còn thiếu gán `"UNKNOWN"`. |
+| 6 | `store_city` | `str` | Không | Tên thành phố đặt cửa hàng | Điền bù theo `store_no`, còn thiếu gán `"UNKNOWN"`. |
+| 7 | `store_zip_code` | `str` | Không | Mã bưu chính 5 chữ số tại Iowa | Ép sang `str` bỏ `.0`; điền bù theo `store_no`, còn thiếu gán `"UNKNOWN"`. |
+| 8 | `county_fips_code` | `str` | Không | Mã FIPS 5 chữ số của quận (vd: `19153`) | Ép sang `str` bỏ `.0`; điền bù theo `store_no`, còn thiếu gán `"UNKNOWN"`. Khóa ghép với bảng dân số. |
+| 9 | `county_name` | `str` | Không | Tên quận (99 quận tại bang Iowa) | Điền bù theo `store_no`, chuẩn hóa tên đồng nhất theo mã FIPS; còn thiếu gán `"UNKNOWN"`. |
+| 10 | `category_code` | `str` | Không | Mã danh mục sản phẩm | Ép sang `str`, bỏ đuôi `.0`. |
+| 11 | `category_name` | `str` | Không | Tên danh mục sản phẩm (44 danh mục) | Chuẩn hóa chuỗi, gom thành `nhom_san_pham` theo `cau_hinh.yaml`; thiếu gán `"UNKNOWN"`. |
+| 12 | `vendor_number` | `str` | Không | Mã nhà cung cấp | Ép sang `str`, bỏ đuôi `.0`. |
+| 13 | `vendor_name` | `str` | Không | Tên nhà cung cấp | Chuẩn hóa chuỗi; thiếu gán `"UNKNOWN"`. |
+| 14 | `item_no` | `str` | Không | Mã sản phẩm | Ép sang `str`, bỏ đuôi `.0`. |
+| 15 | `im_desc` | `str` | Không | Mô tả chi tiết tên sản phẩm | Chuẩn hóa chuỗi; thiếu gán `"UNKNOWN"`. |
+| 16 | `pack` | `int` | Chai/thùng | Số nguyên dương ($\ge 1$) | Số chai đóng gói trong mỗi thùng. |
+| 17 | `bottle_volume_ml` | `float` / `int` | ml | Số dương ($> 0$) | Dung tích mỗi chai tính bằng mililít. |
+| 18 | `state_bottle_cost` | *(Đã loại bỏ)* | USD | Rỗng 100% trong tập dữ liệu thô | Xóa bỏ ở bước `xu_ly_gia_tri_thieu()`. |
+| 19 | `state_bottle_retail` | *(Đã loại bỏ)* | USD | Rỗng 100% trong tập dữ liệu thô | Xóa bỏ ở bước `xu_ly_gia_tri_thieu()`. |
+| 20 | `sales_bottles` | `int` | Chai | Số nguyên (âm nếu là đơn trả hàng `RINV-`) | Giữ nguyên cả đơn âm để phản ánh doanh số thực. |
+| 21 | `sales_dollars` | `float` | USD | Số thực (âm nếu là đơn trả hàng `RINV-`) | Doanh thu giao dịch tính bằng đô la Mỹ. |
+| 22 | `sales_liters` | `float` | Lít | Số thực (âm nếu là đơn trả hàng `RINV-`) | Tổng thể tích bán ra tính bằng lít. |
+| 23 | `sales_gallons` | `float` | Gallon | Số thực | Tính lại bằng `sales_liters * 0.264172052` theo `cau_hinh.yaml`. |
 
 ---
 
-## 3. Quy tắc liên kết giữa hai bảng
+## 2. Nguồn 2: Dân số theo quận bang Iowa theo năm (JSON - 4 cột)
+Nguồn: *County Population in Iowa by Year* (Catalog Data.gov, giấy phép CC BY 4.0).
 
-* **Khóa nối ưu tiên:** Ghép bảng giao dịch với bảng dân số thông qua mã **`county_fips_code`** (sau khi chuẩn hóa cùng kiểu chuỗi `str` và bỏ khoảng trắng).
-* **Khóa nối dự phòng:** Trường hợp thiếu mã FIPS, chuẩn hóa `county_name` (bảng giao dịch) và phần tên quận trong `geographic_name` (bảng dân số) về chữ in hoa, loại bỏ hậu tố `"COUNTY"` và khoảng trắng thừa trước khi ghép.
+| STT | Tên cột | Kiểu dữ liệu | Đơn vị | Miền giá trị / Mô tả | Ghi chú xử lý |
+| :-- | :--- | :--- | :--- | :--- | :--- |
+| 1 | `county_fips_code` | `str` | Không | Mã FIPS 5 chữ số của 99 quận bang Iowa | Ép sang `str` bỏ `.0`; dùng làm khóa ghép `many_to_one` với bảng giao dịch. |
+| 2 | `geographic_name` | `str` | Không | Tên địa lý của quận (vd: `Polk County, Iowa`) | Dùng đối chiếu tên quận. |
+| 3 | `calendar_year` | `int` | Năm | Năm thống kê dân số | Lọc lấy đúng năm `2024` theo `cau_hinh.yaml`. |
+| 4 | `population` | `int` | Người | Số nguyên dương ($> 0$) | Dân số ước tính của quận; dùng để tính chỉ số trên mỗi 1.000 dân. |

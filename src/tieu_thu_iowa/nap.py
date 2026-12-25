@@ -2,7 +2,7 @@
 
 import json
 from pathlib import Path
-from typing import overload
+
 
 import pandas as pd
 
@@ -201,60 +201,107 @@ class NapJson(NapDuLieu):
         return df
 
 
-@overload
-def nap_du_lieu(nguon: CauHinh | None = None) -> tuple[pd.DataFrame, pd.DataFrame]: ...
+class BoNapDuLieu:
+    """Dieu phoi tai cau hinh va chon bo nap phu hop theo dinh dang du lieu."""
+
+    def __init__(self, cau_hinh: CauHinh | None = None) -> None:
+        """Khoi tao bo dieu phoi nap du lieu kem cau hinh du an.
+
+        Tham so:
+            cau_hinh: doi tuong CauHinh; neu bo trong se tu tai cau_hinh.yaml.
+
+        Tra ve:
+            Khong tra ve gia tri.
+
+        Ngoai le:
+            LoiCauHinhError: khi khong tim thay hoac loi cu phap cau_hinh.yaml.
+        """
+        self._cau_hinh = (
+            cau_hinh if cau_hinh is not None else self._tai_cau_hinh_mac_dinh()
+        )
+
+    @staticmethod
+    def _tai_cau_hinh_mac_dinh() -> CauHinh:
+        """Tai cau_hinh.yaml tu thu muc hien tai hoac thu muc goc du an.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            Doi tuong CauHinh mac dinh cua du an.
+
+        Ngoai le:
+            LoiCauHinhError: khi khong tim thay hoac loi cu phap cau_hinh.yaml.
+        """
+        tep_cau_hinh = Path("cau_hinh.yaml")
+        if not tep_cau_hinh.is_file():
+            tep_cau_hinh = Path(__file__).resolve().parents[2] / "cau_hinh.yaml"
+        return CauHinh.tu_tep(tep_cau_hinh)
+
+    def _tao_bo_nap(self, duong_dan: str | Path) -> NapDuLieu:
+        """Chon va khoi tao bo nap CSV hoac JSON dua tren duong dan dau vao.
+
+        Tham so:
+            duong_dan: duong dan den tep CSV, thu muc CSV hoac tep JSON.
+
+        Tra ve:
+            Doi tuong ke thua NapDuLieu da gan du tham so tu cau hinh.
+
+        Ngoai le:
+            LoiCauHinhError: khi thieu tham so trong cau_hinh.yaml.
+            LoiDuLieuError: khi duong dan khong ton tai hoac sai dinh dang.
+        """
+        path = Path(duong_dan)
+        duoi = path.suffix.lower()
+
+        if duoi == ".json":
+            return NapJson(
+                duong_dan=path,
+                cot_bat_buoc=self._cau_hinh.lay("cot_du_lieu", "dan_so_bat_buoc"),
+                nam_dan_so=int(self._cau_hinh.lay("bo_loc_thoi_gian", "nam_dan_so")),
+            )
+
+        if path.is_dir() or duoi == ".csv":
+            return NapCsv(
+                duong_dan=path,
+                cot_bat_buoc=self._cau_hinh.lay("cot_du_lieu", "giao_dich_bat_buoc"),
+            )
+
+        raise LoiDuLieuError(
+            f"Chi ho tro tep CSV, thu muc CSV hoac tep JSON, khong ho tro: {path}"
+        )
+
+    def nap(self, duong_dan: str | Path) -> pd.DataFrame:
+        """Nap du lieu tu duong dan bang bo nap tuong ung.
+
+        Tham so:
+            duong_dan: duong dan den tep CSV, thu muc CSV hoac tep JSON.
+
+        Tra ve:
+            DataFrame da kiem tra cot bat buoc va loc theo cau_hinh.yaml.
+
+        Ngoai le:
+            LoiCauHinhError: khi thieu tham so trong cau_hinh.yaml.
+            LoiDuLieuError: khi duong dan khong ton tai hoac sai dinh dang.
+            BangRongError: khi du lieu rong truoc hoac sau khi loc.
+            ThieuCotError: khi tep du lieu thieu cot bat buoc.
+        """
+        return self._tao_bo_nap(duong_dan).doc()
 
 
-@overload
-def nap_du_lieu(
-    nguon: str | Path,
-) -> pd.DataFrame | tuple[pd.DataFrame, pd.DataFrame]: ...
-
-
-def nap_du_lieu(
-    nguon: CauHinh | str | Path | None = None,
-) -> tuple[pd.DataFrame, pd.DataFrame] | pd.DataFrame:
-    """Nap du lieu tu CauHinh hoac tu duong dan tep/thu muc cu the.
+def nap_du_lieu(duong_dan: str | Path) -> pd.DataFrame:
+    """Lop vo mong goi BoNapDuLieu de nap tep CSV, thu muc CSV hoac tep JSON.
 
     Tham so:
-        nguon: doi tuong CauHinh, duong dan cau_hinh.yaml hoac duong dan du lieu tho.
+        duong_dan: duong dan den tep CSV, thu muc chua tep CSV hoac tep JSON.
 
     Tra ve:
-        Cap (df_giao_dich, df_dan_so) khi truyen CauHinh, hoac DataFrame don le khi truyen duong dan du lieu.
+        DataFrame da kiem tra cot bat buoc va loc theo cau_hinh.yaml.
 
     Ngoai le:
         LoiCauHinhError: khi thieu tham so trong cau_hinh.yaml.
-        LoiDuLieuError: khi nguon du lieu thieu hoac loi dinh dang.
+        LoiDuLieuError: khi duong dan khong ton tai hoac sai dinh dang.
+        BangRongError: khi du lieu rong truoc hoac sau khi loc.
+        ThieuCotError: khi tep du lieu thieu cot bat buoc.
     """
-    if isinstance(nguon, (str, Path)):
-        duong_dan = Path(nguon)
-        if duong_dan.suffix.lower() in {".yaml", ".yml"}:
-            nguon = CauHinh.tu_tep(duong_dan)
-        elif duong_dan.suffix.lower() == ".json":
-            return NapJson(duong_dan).doc()
-        else:
-            return NapCsv(duong_dan).doc()
-
-    cau_hinh = CauHinh.tu_tep("cau_hinh.yaml") if nguon is None else nguon
-    thu_muc_gd = cau_hinh.lay("duong_dan", "thu_muc_giao_dich_tho")
-    tep_ds = cau_hinh.lay("duong_dan", "tep_dan_so_tho")
-
-    ngay_bat_dau = cau_hinh.lay("bo_loc_thoi_gian", "ngay_bat_dau")
-    ngay_ket_thuc = cau_hinh.lay("bo_loc_thoi_gian", "ngay_ket_thuc")
-    nam_dan_so = int(cau_hinh.lay("bo_loc_thoi_gian", "nam_dan_so"))
-
-    cot_gd = cau_hinh.lay("cot_du_lieu", "giao_dich_bat_buoc")
-    cot_ds = cau_hinh.lay("cot_du_lieu", "dan_so_bat_buoc")
-
-    bo_nap_csv = NapCsv(
-        duong_dan=thu_muc_gd,
-        cot_bat_buoc=cot_gd,
-        ngay_bat_dau=ngay_bat_dau,
-        ngay_ket_thuc=ngay_ket_thuc,
-    )
-    bo_nap_json = NapJson(
-        duong_dan=tep_ds,
-        cot_bat_buoc=cot_ds,
-        nam_dan_so=nam_dan_so,
-    )
-    return bo_nap_csv.doc(), bo_nap_json.doc()
+    return BoNapDuLieu().nap(duong_dan)

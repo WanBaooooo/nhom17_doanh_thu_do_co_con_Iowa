@@ -13,7 +13,7 @@ THU_MUC_SRC = Path(__file__).resolve().parent / "src"
 if str(THU_MUC_SRC) not in sys.path:
     sys.path.insert(0, str(THU_MUC_SRC))
 
-from tieu_thu_iowa.bieu_do import ve_bieu_do
+from tieu_thu_iowa.bieu_do import BoVeBieuDo
 from tieu_thu_iowa.cau_hinh import CauHinh
 from tieu_thu_iowa.lam_sach import BoHopNhat, BoLamSach
 from tieu_thu_iowa.lop_co_so import LoiDuAnError
@@ -22,7 +22,7 @@ from tieu_thu_iowa.phan_tich import BoPhanTich
 
 
 class LoiChayChuongTrinhError(LoiDuAnError):
-    pass
+    """Ngoai le phat ra khi thieu du lieu trung gian hoac loi dieu phoi CLI."""
 
 
 def _giai_duong_dan(thu_muc_yaml: Path, gia_tri: str | Path) -> Path:
@@ -33,6 +33,17 @@ def _giai_duong_dan(thu_muc_yaml: Path, gia_tri: str | Path) -> Path:
 
 
 def thiet_lap_nhat_ky(tep_log: Path) -> logging.Logger:
+    """Khoi tao logger ghi nhat ky chay vao tep cau hinh.
+
+    Tham so:
+        tep_log: duong dan tep nhat ky (ket_qua/nhat_ky.log).
+
+    Tra ve:
+        Doi tuong logging.Logger da gan FileHandler.
+
+    Ngoai le:
+        Khong co.
+    """
     tep_log.parent.mkdir(parents=True, exist_ok=True)
     logger = logging.getLogger("tieu_thu_iowa")
     logger.setLevel(logging.INFO)
@@ -152,6 +163,20 @@ def giai_doan_phan_tich(
     thoi_gian_bat_dau: float,
     thu_muc_yaml: Path,
 ) -> None:
+    """Chay giai doan phan tich, xuat 4 bang CSV va ghi ket_qua/tom_tat.json.
+
+    Tham so:
+        cau_hinh: doi tuong CauHinh cua du an.
+        logger: logger ghi nhat ky thuc thi.
+        thoi_gian_bat_dau: moc thoi gian bat dau chay chuong trinh (giay).
+        thu_muc_yaml: thu muc chua tep cau_hinh.yaml.
+
+    Tra ve:
+        Khong tra ve gia tri.
+
+    Ngoai le:
+        LoiChayChuongTrinhError: khi chua co tep du_lieu_sach.parquet.
+    """
     thu_muc_trung_gian = _giai_duong_dan(
         thu_muc_yaml, cau_hinh.lay("duong_dan", "thu_muc_trung_gian")
     )
@@ -194,7 +219,9 @@ def giai_doan_phan_tich(
             "thong_ke_lam_sach": None,
         }
 
-    du_an = cau_hinh.lay("du_an") or {}
+    du_an = cau_hinh.du_lieu.get("du_an", {})
+    bo_loc = cau_hinh.du_lieu.get("bo_loc_thoi_gian", {})
+    nhan_ky = str(bo_loc.get("nhan_ky_phan_tich", "Quý 4/2024"))
     thu_muc_hinh = _giai_duong_dan(
         thu_muc_yaml, cau_hinh.lay("duong_dan", "thu_muc_hinh")
     )
@@ -204,18 +231,20 @@ def giai_doan_phan_tich(
         else []
     )
 
+    ten_gd = str(cau_hinh.lay("du_an", "ten_nguon_giao_dich"))
+    ten_ds = str(cau_hinh.lay("du_an", "ten_nguon_dan_so"))
     tom_tat = {
         "nhom": str(du_an.get("nhom", "17")),
         "thanh_vien": du_an.get("thanh_vien", []),
         "cau_hoi": du_an.get("cau_hoi", ""),
         "nguon_du_lieu": [
             {
-                "ten": "Iowa Liquor Sales Q4 2024",
+                "ten": f"{ten_gd} ({nhan_ky})",
                 "loai": "csv",
                 "duong_dan": str(cau_hinh.lay("duong_dan", "thu_muc_giao_dich_tho")),
             },
             {
-                "ten": "County Population in Iowa",
+                "ten": ten_ds,
                 "loai": "json",
                 "duong_dan": str(cau_hinh.lay("duong_dan", "tep_dan_so_tho")),
             },
@@ -226,7 +255,7 @@ def giai_doan_phan_tich(
         "ket_qua": ket_qua_chinh,
         "hinh": ds_hinh_hien_co,
         "bang": [p.as_posix() for p in ds_bang],
-        "seed": int(du_an.get("seed", 20262)),
+        "seed": int(du_an.get("seed", 202617)),
         "phien_ban_python": platform.python_version(),
         "thoi_gian_chay_giay": round(time.perf_counter() - thoi_gian_bat_dau, 2),
     }
@@ -248,6 +277,20 @@ def giai_doan_bieu_do(
     thoi_gian_bat_dau: float,
     thu_muc_yaml: Path,
 ) -> None:
+    """Chay giai doan ve bieu do PNG va cap nhat danh sach hinh trong tom_tat.json.
+
+    Tham so:
+        cau_hinh: doi tuong CauHinh cua du an.
+        logger: logger ghi nhat ky thuc thi.
+        thoi_gian_bat_dau: moc thoi gian bat dau chay chuong trinh (giay).
+        thu_muc_yaml: thu muc chua tep cau_hinh.yaml.
+
+    Tra ve:
+        Khong tra ve gia tri.
+
+    Ngoai le:
+        LoiChayChuongTrinhError: khi chua co tep du_lieu_sach.parquet.
+    """
     thu_muc_sach = _giai_duong_dan(
         thu_muc_yaml, cau_hinh.lay("duong_dan", "thu_muc_sach")
     )
@@ -267,7 +310,7 @@ def giai_doan_bieu_do(
 
     df_sach = pd.read_parquet(tep_sach)
     logger.info("Bat dau giai doan: bieu-do | So dong vao: %d", len(df_sach))
-    ds_hinh = ve_bieu_do(df_sach, thu_muc_hinh)
+    ds_hinh = BoVeBieuDo(cau_hinh).ve_tat_ca(df_sach, thu_muc_hinh)
 
     if tep_tom_tat.is_file():
         with open(tep_tom_tat, "r", encoding="utf-8") as f:
@@ -284,6 +327,17 @@ def giai_doan_bieu_do(
 
 
 def main() -> int:
+    """Phan tich doi so dong lenh va dieu phoi cac giai doan xu ly.
+
+    Tham so:
+        Khong co.
+
+    Tra ve:
+        Ma thoat 0 neu thanh cong, 1 neu co ngoai le.
+
+    Ngoai le:
+        Khong co (bat va ghi thong bao loi ra stderr).
+    """
     parser = argparse.ArgumentParser(
         description="Chuong trinh phan tich tieu thu do uong co con bang Iowa."
     )
