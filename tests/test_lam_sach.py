@@ -5,7 +5,8 @@ from pathlib import Path
 import pandas as pd
 import pytest
 import yaml
-from tieu_thu_iowa.lam_sach import CauHinh
+
+from tieu_thu_iowa.cau_hinh import CauHinh
 from tieu_thu_iowa.lam_sach import (
     BoHopNhat,
     BoLamSach,
@@ -104,17 +105,18 @@ def test_chuan_hoa_dan_so_rong_sau_khi_loc_nam() -> None:
 # 2. KIEM THU BAT BIEN TINH TAY (Toan phu trach)
 #
 # Dap so tinh tay tren giao_dich_bat_bien.csv voi cau_hinh.yaml.
-# thong_ke dem tren bang 'truoc' nguyen ban 7 dong:
+# thong_ke doi chieu giua 'truoc' (loc ve pham vi Q4 gom 6 dong, bo INV-006
+# ngay 2024-09-10) va 'sau = lam_sach(truoc)' (5 dong):
+#   gia_tri_thieu      = 3   INV-003 thieu 3 o (store_address, store_city,
+#                            store_zip_code); sau lam_sach duoc dien bu du -> 0.
 #   ban_ghi_trung      = 1   INV-001 lap hai lan, giong het tung o.
-#   gia_tri_thieu      = 2   'truoc' thieu 3 o (INV-003: store_address, store_city,
-#                            store_zip_code); sau chuan hoa con 1 o thieu vi
-#                            store_zip_code la cot float, khong dien "UNKNOWN".
-#   kieu_sai           = 48  ordered_on 7 o + cot ma: store_no 7, store_zip_code 6,
-#                            county_fips_code 7, category_code 7, vendor_number 7,
-#                            item_no 7.
+#   kieu_sai           = 41  ordered_on 6 o + cot ma da ep sang string:
+#                            store_no 6, store_zip_code 5 (tru o NA o INV-003),
+#                            county_fips_code 6, category_code 6,
+#                            vendor_number 6, item_no 6.
 #   danh_muc_chuan_hoa = 4   INV-001 (2 dong) x store_name, vendor_name co hai dau
 #                            cach lien nhau.
-# Nhom san pham theo thu tu 7 dong: Vodka, Vodka, Whiskey, Rum, Rum, Liqueurs, Vodka.
+# Nhom san pham (sau lam_sach, 5 dong Q4): Vodka, Whiskey, Rum, Rum, Liqueurs.
 # Hop nhat voi dan so 2024: INV-005 (fips 19999) la dong duy nhat khong khop.
 # =====================================================================
 
@@ -124,13 +126,13 @@ def test_thong_ke_lam_sach_bat_bien() -> None:
     truoc = pd.read_csv(TEP_GIAO_DICH)
     ban_goc = truoc.copy()
 
-    sau = BoLamSach().chuan_hoa_danh_muc(truoc)
+    sau = lam_sach(truoc)
     ket_qua = thong_ke_lam_sach(truoc, sau)
 
     assert ket_qua == {
-        "gia_tri_thieu": 2,
+        "gia_tri_thieu": 3,
         "ban_ghi_trung": 1,
-        "kieu_sai": 48,
+        "kieu_sai": 41,
         "danh_muc_chuan_hoa": 4,
     }
     assert all(type(gia_tri) is int for gia_tri in ket_qua.values())
@@ -138,12 +140,10 @@ def test_thong_ke_lam_sach_bat_bien() -> None:
     pd.testing.assert_frame_equal(truoc, ban_goc)
     assert list(sau["nhom_san_pham"]) == [
         "Vodka",
-        "Vodka",
         "Whiskey",
         "Rum",
         "Rum",
         "Liqueurs",
-        "Vodka",
     ]
 
 
