@@ -17,12 +17,19 @@ from tieu_thu_iowa.bieu_do import ve_bieu_do
 from tieu_thu_iowa.cau_hinh import CauHinh
 from tieu_thu_iowa.lam_sach import BoHopNhat, BoLamSach
 from tieu_thu_iowa.lop_co_so import LoiDuAnError
-from tieu_thu_iowa.nap import nap_du_lieu
+from tieu_thu_iowa.nap import BoNapDuLieu
 from tieu_thu_iowa.phan_tich import BoPhanTich
 
 
 class LoiChayChuongTrinhError(LoiDuAnError):
     pass
+
+
+def _giai_duong_dan(thu_muc_yaml: Path, gia_tri: str | Path) -> Path:
+    duong_dan = Path(gia_tri)
+    if duong_dan.is_absolute():
+        return duong_dan
+    return (thu_muc_yaml / duong_dan).resolve()
 
 
 def thiet_lap_nhat_ky(tep_log: Path) -> logging.Logger:
@@ -38,15 +45,26 @@ def thiet_lap_nhat_ky(tep_log: Path) -> logging.Logger:
     return logger
 
 
-def giai_doan_nap(cau_hinh: CauHinh, logger: logging.Logger) -> None:
-    nguon_giao_dich = Path(cau_hinh.lay("duong_dan", "thu_muc_giao_dich_tho"))
-    nguon_dan_so = Path(cau_hinh.lay("duong_dan", "tep_dan_so_tho"))
-    thu_muc_trung_gian = Path(cau_hinh.lay("duong_dan", "thu_muc_trung_gian"))
+def giai_doan_nap(
+    cau_hinh: CauHinh,
+    logger: logging.Logger,
+    thu_muc_yaml: Path,
+) -> None:
+    nguon_giao_dich = _giai_duong_dan(
+        thu_muc_yaml, cau_hinh.lay("duong_dan", "thu_muc_giao_dich_tho")
+    )
+    nguon_dan_so = _giai_duong_dan(
+        thu_muc_yaml, cau_hinh.lay("duong_dan", "tep_dan_so_tho")
+    )
+    thu_muc_trung_gian = _giai_duong_dan(
+        thu_muc_yaml, cau_hinh.lay("duong_dan", "thu_muc_trung_gian")
+    )
     thu_muc_trung_gian.mkdir(parents=True, exist_ok=True)
 
     logger.info("Bat dau giai doan: nap")
-    df_giao_dich = nap_du_lieu(nguon_giao_dich)
-    df_dan_so = nap_du_lieu(nguon_dan_so)
+    bo_nap = BoNapDuLieu(cau_hinh)
+    df_giao_dich = bo_nap.nap(nguon_giao_dich)
+    df_dan_so = bo_nap.nap(nguon_dan_so)
 
     df_giao_dich.to_parquet(thu_muc_trung_gian / "giao_dich_tho.parquet", index=False)
     df_dan_so.to_parquet(thu_muc_trung_gian / "dan_so_tho.parquet", index=False)
@@ -59,9 +77,17 @@ def giai_doan_nap(cau_hinh: CauHinh, logger: logging.Logger) -> None:
     print("[xong] nap")
 
 
-def giai_doan_lam_sach(cau_hinh: CauHinh, logger: logging.Logger) -> None:
-    thu_muc_trung_gian = Path(cau_hinh.lay("duong_dan", "thu_muc_trung_gian"))
-    thu_muc_sach = Path(cau_hinh.lay("duong_dan", "thu_muc_sach"))
+def giai_doan_lam_sach(
+    cau_hinh: CauHinh,
+    logger: logging.Logger,
+    thu_muc_yaml: Path,
+) -> None:
+    thu_muc_trung_gian = _giai_duong_dan(
+        thu_muc_yaml, cau_hinh.lay("duong_dan", "thu_muc_trung_gian")
+    )
+    thu_muc_sach = _giai_duong_dan(
+        thu_muc_yaml, cau_hinh.lay("duong_dan", "thu_muc_sach")
+    )
     thu_muc_sach.mkdir(parents=True, exist_ok=True)
 
     tep_gd_tho = thu_muc_trung_gian / "giao_dich_tho.parquet"
@@ -99,11 +125,22 @@ def giai_doan_lam_sach(cau_hinh: CauHinh, logger: logging.Logger) -> None:
             indent=2,
         )
 
+    so_bi_loai = so_dong_vao - len(df_sach)
+    so_trung_lap = int(thong_ke.get("ban_ghi_trung", 0))
+    so_khong_khop = int(bo_hop_nhat.so_dong_khong_khop)
+    giu_don_tra_hang = cau_hinh.lay("lam_sach", "giu_don_tra_hang")
+    so_ngoai_ky = max(0, so_bi_loai - so_trung_lap - so_khong_khop)
+
     logger.info(
-        "Ket thuc lam-sach | Vao: %d | Ra: %d | Khong khop dan so: %d | Thong ke: %s",
+        "Ket thuc lam-sach | Vao: %d | Ra: %d | Bi loai: %d | "
+        "Ly do: ngoai_ky_thoi_gian=%d, trung_lap=%d, khong_khop_dan_so=%d, giu_don_tra_hang=%s | Thong ke: %s",
         so_dong_vao,
         len(df_sach),
-        bo_hop_nhat.so_dong_khong_khop,
+        so_bi_loai,
+        so_ngoai_ky,
+        so_trung_lap,
+        so_khong_khop,
+        giu_don_tra_hang,
         thong_ke,
     )
     print("[xong] lam-sach")
@@ -113,11 +150,20 @@ def giai_doan_phan_tich(
     cau_hinh: CauHinh,
     logger: logging.Logger,
     thoi_gian_bat_dau: float,
+    thu_muc_yaml: Path,
 ) -> None:
-    thu_muc_trung_gian = Path(cau_hinh.lay("duong_dan", "thu_muc_trung_gian"))
-    thu_muc_sach = Path(cau_hinh.lay("duong_dan", "thu_muc_sach"))
-    thu_muc_bang = Path(cau_hinh.lay("duong_dan", "thu_muc_bang"))
-    tep_tom_tat = Path(cau_hinh.lay("duong_dan", "tep_tom_tat"))
+    thu_muc_trung_gian = _giai_duong_dan(
+        thu_muc_yaml, cau_hinh.lay("duong_dan", "thu_muc_trung_gian")
+    )
+    thu_muc_sach = _giai_duong_dan(
+        thu_muc_yaml, cau_hinh.lay("duong_dan", "thu_muc_sach")
+    )
+    thu_muc_bang = _giai_duong_dan(
+        thu_muc_yaml, cau_hinh.lay("duong_dan", "thu_muc_bang")
+    )
+    tep_tom_tat = _giai_duong_dan(
+        thu_muc_yaml, cau_hinh.lay("duong_dan", "tep_tom_tat")
+    )
     thu_muc_bang.mkdir(parents=True, exist_ok=True)
     tep_tom_tat.parent.mkdir(parents=True, exist_ok=True)
 
@@ -139,18 +185,19 @@ def giai_doan_phan_tich(
         with open(tep_thong_ke, "r", encoding="utf-8") as f:
             du_lieu_tk = json.load(f)
     else:
+        logger.warning(
+            "Khong tim thay tep %s. Hay chay '--giai-doan lam-sach' de co so lieu thong ke chinh xac.",
+            tep_thong_ke.as_posix(),
+        )
         du_lieu_tk = {
             "so_dong_tho": len(df_sach),
-            "thong_ke_lam_sach": {
-                "gia_tri_thieu": 0,
-                "ban_ghi_trung": 0,
-                "kieu_sai": 0,
-                "danh_muc_chuan_hoa": 0,
-            },
+            "thong_ke_lam_sach": None,
         }
 
     du_an = cau_hinh.lay("du_an") or {}
-    thu_muc_hinh = Path(cau_hinh.lay("duong_dan", "thu_muc_hinh"))
+    thu_muc_hinh = _giai_duong_dan(
+        thu_muc_yaml, cau_hinh.lay("duong_dan", "thu_muc_hinh")
+    )
     ds_hinh_hien_co = (
         sorted(p.as_posix() for p in thu_muc_hinh.glob("*.png"))
         if thu_muc_hinh.exists()
@@ -199,10 +246,17 @@ def giai_doan_bieu_do(
     cau_hinh: CauHinh,
     logger: logging.Logger,
     thoi_gian_bat_dau: float,
+    thu_muc_yaml: Path,
 ) -> None:
-    thu_muc_sach = Path(cau_hinh.lay("duong_dan", "thu_muc_sach"))
-    thu_muc_hinh = Path(cau_hinh.lay("duong_dan", "thu_muc_hinh"))
-    tep_tom_tat = Path(cau_hinh.lay("duong_dan", "tep_tom_tat"))
+    thu_muc_sach = _giai_duong_dan(
+        thu_muc_yaml, cau_hinh.lay("duong_dan", "thu_muc_sach")
+    )
+    thu_muc_hinh = _giai_duong_dan(
+        thu_muc_yaml, cau_hinh.lay("duong_dan", "thu_muc_hinh")
+    )
+    tep_tom_tat = _giai_duong_dan(
+        thu_muc_yaml, cau_hinh.lay("duong_dan", "tep_tom_tat")
+    )
     thu_muc_hinh.mkdir(parents=True, exist_ok=True)
 
     tep_sach = thu_muc_sach / "du_lieu_sach.parquet"
@@ -219,7 +273,9 @@ def giai_doan_bieu_do(
         with open(tep_tom_tat, "r", encoding="utf-8") as f:
             tom_tat = json.load(f)
         tom_tat["hinh"] = [Path(p).as_posix() for p in ds_hinh]
-        tom_tat["thoi_gian_chay_giay"] = round(time.perf_counter() - thoi_gian_bat_dau, 2)
+        tom_tat["thoi_gian_bieu_do_giay"] = round(
+            time.perf_counter() - thoi_gian_bat_dau, 2
+        )
         with open(tep_tom_tat, "w", encoding="utf-8") as f:
             json.dump(tom_tat, f, ensure_ascii=False, indent=2)
 
@@ -245,30 +301,37 @@ def main() -> int:
     args = parser.parse_args()
 
     bat_dau = time.perf_counter()
+    logger: logging.Logger | None = None
     try:
-        cau_hinh = CauHinh.tu_tep(args.cau_hinh)
+        duong_dan_yaml = Path(args.cau_hinh).resolve()
+        thu_muc_yaml = duong_dan_yaml.parent
+        cau_hinh = CauHinh.tu_tep(duong_dan_yaml)
         seed = int(cau_hinh.lay("du_an", "seed"))
         np.random.seed(seed)
 
-        tep_log = Path(cau_hinh.lay("duong_dan", "tep_nhat_ky"))
+        tep_log = _giai_duong_dan(
+            thu_muc_yaml, cau_hinh.lay("duong_dan", "tep_nhat_ky")
+        )
         logger = thiet_lap_nhat_ky(tep_log)
 
         if args.giai_doan == "nap":
-            giai_doan_nap(cau_hinh, logger)
+            giai_doan_nap(cau_hinh, logger, thu_muc_yaml)
         elif args.giai_doan == "lam-sach":
-            giai_doan_lam_sach(cau_hinh, logger)
+            giai_doan_lam_sach(cau_hinh, logger, thu_muc_yaml)
         elif args.giai_doan == "phan-tich":
-            giai_doan_phan_tich(cau_hinh, logger, bat_dau)
+            giai_doan_phan_tich(cau_hinh, logger, bat_dau, thu_muc_yaml)
         elif args.giai_doan == "bieu-do":
-            giai_doan_bieu_do(cau_hinh, logger, bat_dau)
+            giai_doan_bieu_do(cau_hinh, logger, bat_dau, thu_muc_yaml)
         elif args.giai_doan == "tat-ca":
-            giai_doan_nap(cau_hinh, logger)
-            giai_doan_lam_sach(cau_hinh, logger)
-            giai_doan_phan_tich(cau_hinh, logger, bat_dau)
-            giai_doan_bieu_do(cau_hinh, logger, bat_dau)
+            giai_doan_nap(cau_hinh, logger, thu_muc_yaml)
+            giai_doan_lam_sach(cau_hinh, logger, thu_muc_yaml)
+            giai_doan_phan_tich(cau_hinh, logger, bat_dau, thu_muc_yaml)
+            giai_doan_bieu_do(cau_hinh, logger, bat_dau, thu_muc_yaml)
 
         return 0
     except Exception as err:
+        if logger is not None:
+            logger.exception("Giai doan '%s' that bai: %s", args.giai_doan, err)
         print(f"[LOI] Giai doan '{args.giai_doan}' that bai: {err}", file=sys.stderr)
         return 1
 
