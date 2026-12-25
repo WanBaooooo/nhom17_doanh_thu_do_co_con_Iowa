@@ -122,7 +122,7 @@ def test_bo_phan_tich_getitem_va_cau_hinh_tuy_chinh(tmp_path: Path) -> None:
         _ = bo_pt["cot_sai"]
 
     kq = bo_pt.tra_loi_cau_hoi()
-    assert len(kq["top_5_quan"]) == 2
+    assert len(kq["top_2_quan"]) == 2
     assert pytest.approx(kq["doanh_thu_1000_dan_cao_nhat_usd"]) == 6.0
 
 
@@ -131,7 +131,7 @@ def test_xuat_bang_csv_xuat_du_3_tep(tmp_path: Path) -> None:
     bo_pt = BoPhanTich(df)
     ds_tep = bo_pt.xuat_bang_csv(tmp_path)
 
-    assert len(ds_tep) == 3
+    assert len(ds_tep) == 4
     for tep in ds_tep:
         assert tep.is_file()
 
