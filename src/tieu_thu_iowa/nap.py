@@ -265,8 +265,6 @@ class BoNapDuLieu:
             return NapCsv(
                 duong_dan=path,
                 cot_bat_buoc=self._cau_hinh.lay("cot_du_lieu", "giao_dich_bat_buoc"),
-                ngay_bat_dau=self._cau_hinh.lay("bo_loc_thoi_gian", "ngay_bat_dau"),
-                ngay_ket_thuc=self._cau_hinh.lay("bo_loc_thoi_gian", "ngay_ket_thuc"),
             )
 
         raise LoiDuLieuError(
