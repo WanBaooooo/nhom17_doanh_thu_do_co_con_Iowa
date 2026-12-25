@@ -383,3 +383,119 @@ def test_xu_ly_cot_toan_gia_tri_thieu() -> None:
     # 4. Gan UNKNOWN cho dong 2 (store_no = 1002 khong co thong tin dia ly)
     assert ket_qua.loc[2, "county_name"] == "UNKNOWN"
     assert ket_qua.loc[2, "county_fips_code"] == "UNKNOWN"
+
+
+def test_lam_sach_chay_giu_giao_dich_gio_ngay_31_12_h6():
+    """R4b/H6: BoLamSach.chay khong loai bo giao dich 2024-12-31 15:30:00."""
+    bo = BoLamSach()
+    df = pd.DataFrame(
+        {
+            "invoice_id": ["INV-1", "INV-2"],
+            "ordered_on": ["2024-12-31 00:00:00", "2024-12-31 15:30:00"],
+            "store_no": ["100", "100"],
+            "store_name": ["STORE A", "STORE A"],
+            "store_address": ["1 MAIN ST", "1 MAIN ST"],
+            "store_city": ["DES MOINES", "DES MOINES"],
+            "store_zip_code": ["50309", "50309"],
+            "county_fips_code": ["19153", "19153"],
+            "county_name": ["POLK", "POLK"],
+            "category_code": ["1011100", "1011100"],
+            "category_name": ["AMERICAN VODKAS", "AMERICAN VODKAS"],
+            "vendor_number": ["260", "260"],
+            "vendor_name": ["VENDOR A", "VENDOR A"],
+            "item_no": ["1001", "1001"],
+            "im_desc": ["ITEM A", "ITEM A"],
+            "pack": [12, 12],
+            "bottle_volume_ml": [750, 750],
+            "sales_bottles": [2, 3],
+            "sales_dollars": [20.0, 30.0],
+            "sales_liters": [1.5, 2.25],
+        }
+    )
+    ket_qua = bo.chay(df)
+    assert ket_qua["invoice_id"].tolist() == ["INV-1", "INV-2"]
+
+
+def test_xu_ly_gia_tri_thieu_khong_xoa_cot_ma_dinh_danh_rong_m4():
+    """R8/M4: category_code rong 100% khong bi xoa de tranh crash o ep_kieu_du_lieu."""
+    bo = BoLamSach()
+    df = pd.DataFrame(
+        {
+            "invoice_id": ["INV-1"],
+            "ordered_on": ["2024-10-10"],
+            "store_no": ["100"],
+            "store_zip_code": ["50309"],
+            "county_fips_code": ["19153"],
+            "category_code": [None],
+            "vendor_number": ["260"],
+            "item_no": ["1001"],
+            "sales_bottles": [1],
+            "sales_dollars": [10.0],
+            "sales_liters": [0.75],
+            "cot_phu_rong_hoan_toan": [None],
+        }
+    )
+    sau_thieu = bo.xu_ly_gia_tri_thieu(df)
+    assert "category_code" in sau_thieu.columns
+    assert "cot_phu_rong_hoan_toan" not in sau_thieu.columns
+    sau_ep = bo.ep_kieu_du_lieu(sau_thieu)
+    assert len(sau_ep) == 1
+
+
+def test_dien_bu_dia_ly_dung_mode_tat_dinh_m5():
+    """M5: dien bu dia ly theo store_no chon mode (hoa thi theo alphabet), khong lay first()."""
+    bo = BoLamSach()
+    df = pd.DataFrame(
+        {
+            "store_no": ["5545", "5545", "5545", "5545", "5671", "5671", "5671"],
+            "store_address": [
+                "1202 SUGAR GROVE AVE",
+                "602 SUGAR GROVE AVE",
+                "602 SUGAR GROVE AVE",
+                None,
+                "902 SOUTH LOCUST",
+                "900 S LOCUST",
+                None,
+            ],
+            "store_city": ["DALLAS CENTER"] * 4 + ["GLENWOOD"] * 3,
+            "store_zip_code": ["50063"] * 4 + ["51534"] * 3,
+            "county_fips_code": ["19049"] * 4 + ["19129"] * 3,
+            "county_name": ["DALLAS"] * 4 + ["MILLS"] * 3,
+        }
+    )
+    ket_qua = bo.xu_ly_gia_tri_thieu(df)
+    assert ket_qua.loc[3, "store_address"] == "602 SUGAR GROVE AVE"
+    assert ket_qua.loc[6, "store_address"] == "900 S LOCUST"
+
+
+def test_thong_ke_dem_dung_ban_ghi_trung_sau_chuan_hoa_m5():
+    """R10/M5: 2 dong trung nhau sau khi chuan hoa khoang trang phai bao ban_ghi_trung == 1."""
+    bo = BoLamSach()
+    df = pd.DataFrame(
+        {
+            "invoice_id": ["INV-1", "INV-1"],
+            "ordered_on": ["2024-10-10", "2024-10-10"],
+            "store_no": ["100", " 100 "],
+            "store_name": ["STORE A", "  STORE A  "],
+            "store_address": ["1 MAIN ST", "1 MAIN ST"],
+            "store_city": ["DES MOINES", "DES MOINES"],
+            "store_zip_code": ["50309", "50309"],
+            "county_fips_code": ["19153", "19153"],
+            "county_name": ["POLK", "POLK"],
+            "category_code": ["1011100", "1011100"],
+            "category_name": ["AMERICAN VODKAS", "AMERICAN VODKAS"],
+            "vendor_number": ["260", "260"],
+            "vendor_name": ["VENDOR A", "VENDOR A"],
+            "item_no": ["1001", "1001"],
+            "im_desc": ["ITEM A", "ITEM A"],
+            "pack": [12, 12],
+            "bottle_volume_ml": [750, 750],
+            "sales_bottles": [2, 2],
+            "sales_dollars": [20.0, 20.0],
+            "sales_liters": [1.5, 1.5],
+        }
+    )
+    df_sach = bo.chay(df)
+    tk = bo.thong_ke(df, df_sach)
+    assert len(df_sach) == 1
+    assert tk["ban_ghi_trung"] == 1
