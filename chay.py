@@ -13,7 +13,7 @@ THU_MUC_SRC = Path(__file__).resolve().parent / "src"
 if str(THU_MUC_SRC) not in sys.path:
     sys.path.insert(0, str(THU_MUC_SRC))
 
-from tieu_thu_iowa.bieu_do import BoVeBieuDo, ve_bieu_do
+from tieu_thu_iowa.bieu_do import BoVeBieuDo
 from tieu_thu_iowa.cau_hinh import CauHinh
 from tieu_thu_iowa.lam_sach import BoHopNhat, BoLamSach
 from tieu_thu_iowa.lop_co_so import LoiDuAnError
