@@ -76,6 +76,23 @@ lam_sach:
     - "category_code"
     - "vendor_number"
     - "item_no"
+  cot_dia_ly_dien_bu:
+    - "store_address"
+    - "store_city"
+    - "store_zip_code"
+    - "county_fips_code"
+    - "county_name"
+  cot_so_can_ep:
+    - "pack"
+    - "bottle_volume_ml"
+    - "sales_bottles"
+    - "sales_dollars"
+    - "sales_liters"
+  cap_dong_bo_id_ten:
+    - ["store_no", "store_name"]
+    - ["vendor_number", "vendor_name"]
+    - ["item_no", "im_desc"]
+    - ["county_fips_code", "county_name"]
   quy_tac_nhom_san_pham:
     "Whiskey": ["WHISK", "BOURBON", "SCOTCH", "RYE"]
     "Vodka": ["VODKA"]
@@ -93,6 +110,7 @@ phan_tich:
   tep_bang_quan: "b1_tieu_thu_theo_quan.csv"
   tep_bang_danh_muc: "b2_tong_hop_theo_danh_muc.csv"
   tep_bang_so_sanh: "b3_top5_quan_vs_toan_bang.csv"
+  tep_bang_co_cau: "b4_co_cau_danh_muc_top5_vs_toan_bang.csv"
 
 bieu_do:
   dpi: 150

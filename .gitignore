@@ -225,3 +225,4 @@ __marimo__/
 # Du lieu va ket qua do an
 data/interim/
 .venv/
+!ket_qua/nhat_ky.log

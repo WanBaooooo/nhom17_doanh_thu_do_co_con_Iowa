@@ -482,3 +482,29 @@ def test_ve_bieu_do_chu_thich_h1_it_quan_va_gia_tri_am_dong_figure(tmp_path: Pat
         bo_ve._luu_hinh = luu_goc  # type: ignore[method-assign]
         bo_ve._luu_hinh(fig_loi, tmp_path / "thu_muc_khong_ton_tai" / "loi.png")
     assert len(plt.get_fignums()) == so_fig_truoc
+
+
+def test_cau_hinh_tu_tep_du_khoa_mo_rong_n6() -> None:
+    """Kiem tra cau_hinh.yaml co du cac khoa cau hinh mo rong cho lam_sach va phan_tich.
+
+    Tham so:
+        Khong co.
+
+    Tra ve:
+        Khong tra ve gia tri.
+
+    Ngoai le:
+        Khong co.
+    """
+    tep_yaml = Path(__file__).resolve().parents[1] / "cau_hinh.yaml"
+    cau_hinh = CauHinh.tu_tep(tep_yaml)
+
+    cot_dia_ly = cau_hinh.lay("lam_sach", "cot_dia_ly_dien_bu")
+    cot_so = cau_hinh.lay("lam_sach", "cot_so_can_ep")
+    cap_dong_bo = cau_hinh.lay("lam_sach", "cap_dong_bo_id_ten")
+    tep_co_cau = cau_hinh.lay("phan_tich", "tep_bang_co_cau")
+
+    assert isinstance(cot_dia_ly, list) and "county_fips_code" in cot_dia_ly
+    assert isinstance(cot_so, list) and "sales_dollars" in cot_so
+    assert isinstance(cap_dong_bo, list) and ["store_no", "store_name"] in cap_dong_bo
+    assert tep_co_cau == "b4_co_cau_danh_muc_top5_vs_toan_bang.csv"
