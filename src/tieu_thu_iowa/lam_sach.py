@@ -280,12 +280,18 @@ class BoLamSach:
             .strip()
             .upper()
         )
-        cap_dong_bo = [
+        cap_mac_dinh = [
             ("store_no", "store_name"),
             ("vendor_number", "vendor_name"),
             ("item_no", "im_desc"),
             ("county_fips_code", "county_name"),
         ]
+        cap_cau_hinh = self._cau_hinh.du_lieu.get("lam_sach", {}).get(
+            "cap_dong_bo_id_ten"
+        )
+        cap_dong_bo = (
+            [tuple(cap) for cap in cap_cau_hinh] if cap_cau_hinh else cap_mac_dinh
+        )
 
         for cot_id, cot_ten in cap_dong_bo:
             if cot_id in df.columns and cot_ten in df.columns:
@@ -516,14 +522,19 @@ class BoLamSach:
             ):
                 kieu_sai += int(pham_vi[cot].notna().sum())
 
-        cot_so = [
+        cot_so_mac_dinh = [
             "pack",
             "bottle_volume_ml",
             "sales_bottles",
             "sales_dollars",
             "sales_liters",
-            "sales_gallons",
         ]
+        cot_so_cau_hinh = self._cau_hinh.du_lieu.get("lam_sach", {}).get(
+            "cot_so_can_ep"
+        )
+        cot_so = list(
+            dict.fromkeys([*(cot_so_cau_hinh or cot_so_mac_dinh), "sales_gallons"])
+        )
         for cot in cot_so:
             if cot in pham_vi.columns and cot in sau.columns:
                 if (
