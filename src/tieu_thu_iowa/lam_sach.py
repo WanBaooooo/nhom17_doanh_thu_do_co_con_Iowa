@@ -78,14 +78,15 @@ class BoLamSach:
         if cot_can_xoa:
             ket_qua = ket_qua.drop(columns=cot_can_xoa)
 
-        # 2. Dien bu thong tin dia ly bi thieu theo store_no bang mode tat dinh
-        cot_dia_ly = [
+        cot_dia_ly_mac_dinh = [
             "store_address",
             "store_city",
             "store_zip_code",
             "county_fips_code",
             "county_name",
         ]
+        cau_hinh_lam_sach = self._cau_hinh.du_lieu.get("lam_sach", {})
+        cot_dia_ly = cau_hinh_lam_sach.get("cot_dia_ly_dien_bu") or cot_dia_ly_mac_dinh
         cot_dia_ly_co = [c for c in cot_dia_ly if c in ket_qua.columns]
         so_dien_bu = 0
 
@@ -137,9 +138,14 @@ class BoLamSach:
                 ).set_index("_khoa_store")["_gia_tri"]
 
                 gia_tri_bu = khoa_store.map(ban_do)
-                ket_qua[cot] = ket_qua[cot].fillna(gia_tri_bu)
-                sau_na = int(ket_qua[cot].isna().sum())
-                so_dien_bu += max(0, truoc_na - sau_na)
+                if ket_qua[cot].dtype == gia_tri_bu.dtype:
+                    ket_qua[cot] = ket_qua[cot].fillna(gia_tri_bu)
+                else:
+                    ket_qua[cot] = (
+                        ket_qua[cot]
+                        .astype("object")
+                        .fillna(gia_tri_bu.astype("object"))
+                    )
 
         # 3. Gan gia tri mac dinh ("UNKNOWN") cho cac o dia ly va chuoi con thieu
         mac_dinh: str = str(

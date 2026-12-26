@@ -1,12 +1,17 @@
 """doc nguon giao dich CSV va dan so JSON"""
 
+"""doc nguon giao dich CSV va dan so JSON"""
+
 import json
+import logging
 from pathlib import Path
 
 import pandas as pd
 
 from .cau_hinh import CauHinh
 from .lop_co_so import BangRongError, LoiDuLieuError, NapDuLieu, ThieuCotError
+
+logger = logging.getLogger(__name__)
 
 
 class NapCsv(NapDuLieu):
@@ -224,10 +229,12 @@ class NapJson(NapDuLieu):
 
         self.kiem_tra_bang(df)
 
+        so_dong_vao = len(df)
         if self._nam_dan_so is not None:
             if "calendar_year" not in df.columns:
                 raise ThieuCotError(
-                    f"Thieu cot bat buoc 'calendar_year' de loc nam dan so tai: {self._duong_dan}"
+                    "Thieu cot bat buoc 'calendar_year' de loc nam dan so "
+                    f"tai: {self._duong_dan}"
                 )
             goc = df["calendar_year"]
             nam_so = pd.to_numeric(goc, errors="coerce")
@@ -241,10 +248,26 @@ class NapJson(NapDuLieu):
                 nam_so = nam_so.combine_first(nam_ngay)
 
             df = df.loc[nam_so == self._nam_dan_so].reset_index(drop=True)
+            so_dong_ra = len(df)
+            so_bi_loai = so_dong_vao - so_dong_ra
+            logger.info(
+                "Vao: %d | Ra: %d | Bi loai: %d | Ly do: ngoai nam_dan_so=%s",
+                so_dong_vao,
+                so_dong_ra,
+                so_bi_loai,
+                self._nam_dan_so,
+            )
             if df.empty:
                 raise BangRongError(
-                    f"Khong co du lieu dan so cho nam {self._nam_dan_so} tai: {self._duong_dan}"
+                    f"Khong co du lieu dan so cho nam {self._nam_dan_so} "
+                    f"tai: {self._duong_dan}"
                 )
+        else:
+            logger.info(
+                "Vao: %d | Ra: %d | Bi loai: 0 | Ly do: khong loc nam_dan_so",
+                so_dong_vao,
+                len(df),
+            )
 
         return df
 
