@@ -219,7 +219,9 @@ class BoLamSach:
                 chuoi = chuoi.str.zfill(5)
             ket_qua[cot] = chuoi
 
-        cac_cot_so = [
+        cac_cot_so = self._cau_hinh.du_lieu.get("lam_sach", {}).get(
+            "cot_so_can_ep"
+        ) or [
             "pack",
             "bottle_volume_ml",
             "sales_bottles",

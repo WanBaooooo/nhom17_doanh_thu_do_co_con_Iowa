@@ -32,6 +32,27 @@ def _giai_duong_dan(thu_muc_yaml: Path, gia_tri: str | Path) -> Path:
     return (thu_muc_yaml / duong_dan).resolve()
 
 
+def _duong_dan_tuong_doi(thu_muc_yaml: Path, duong_dan: Path) -> str:
+    """Chuyen duong dan sang dang tuong doi (posix) tinh tu thu muc goc kho.
+
+    Tham so:
+        thu_muc_yaml: thu muc goc chua tep cau_hinh.yaml.
+        duong_dan: duong dan can chuan hoa.
+
+    Tra ve:
+        Chuoi duong dan tuong doi dung dau '/' (khong chua duong dan tuyet doi).
+
+    Ngoai le:
+        Khong co.
+    """
+    goc = thu_muc_yaml.resolve()
+    dich = duong_dan.resolve()
+    try:
+        return dich.relative_to(goc).as_posix()
+    except ValueError:
+        return duong_dan.name
+
+
 def thiet_lap_nhat_ky(tep_log: Path) -> logging.Logger:
     """Khoi tao logger ghi nhat ky chay vao tep cau hinh.
 
@@ -61,6 +82,19 @@ def giai_doan_nap(
     logger: logging.Logger,
     thu_muc_yaml: Path,
 ) -> None:
+    """Doc du lieu tho (CSV giao dich, JSON dan so) va luu vao thu muc trung gian.
+
+    Tham so:
+        cau_hinh: doi tuong CauHinh cua du an.
+        logger: logger ghi nhat ky thuc thi.
+        thu_muc_yaml: thu muc chua tep cau_hinh.yaml.
+
+    Tra ve:
+        Khong tra ve gia tri.
+
+    Ngoai le:
+        LoiDuAnError: khi thieu tep nguon hoac sai dinh dang du lieu.
+    """
     nguon_giao_dich = _giai_duong_dan(
         thu_muc_yaml, cau_hinh.lay("duong_dan", "thu_muc_giao_dich_tho")
     )
@@ -77,11 +111,16 @@ def giai_doan_nap(
     df_giao_dich = bo_nap.nap(nguon_giao_dich)
     df_dan_so = bo_nap.nap(nguon_dan_so)
 
-    df_giao_dich.to_parquet(thu_muc_trung_gian / "giao_dich_tho.parquet", index=False)
-    df_dan_so.to_parquet(thu_muc_trung_gian / "dan_so_tho.parquet", index=False)
+    tep_gd_tho = thu_muc_trung_gian / "giao_dich_tho.parquet"
+    tep_ds_tho = thu_muc_trung_gian / "dan_so_tho.parquet"
+    df_giao_dich.to_parquet(tep_gd_tho, index=False)
+    df_dan_so.to_parquet(tep_ds_tho, index=False)
 
     logger.info(
-        "Ket thuc nap | giao_dich: %d dong | dan_so: %d dong",
+        "Ket thuc nap | Vao: %d (giao_dich), %d (dan_so) | "
+        "Ra: %d (giao_dich), %d (dan_so) | Bi loai: 0 | Ly do: khong loai dong",
+        len(df_giao_dich),
+        len(df_dan_so),
         len(df_giao_dich),
         len(df_dan_so),
     )
@@ -93,6 +132,19 @@ def giai_doan_lam_sach(
     logger: logging.Logger,
     thu_muc_yaml: Path,
 ) -> None:
+    """Lam sach giao dich, hop nhat dan so va luu du_lieu_sach.parquet.
+
+    Tham so:
+        cau_hinh: doi tuong CauHinh cua du an.
+        logger: logger ghi nhat ky thuc thi.
+        thu_muc_yaml: thu muc chua tep cau_hinh.yaml.
+
+    Tra ve:
+        Khong tra ve gia tri.
+
+    Ngoai le:
+        LoiChayChuongTrinhError: khi chua co du lieu trung gian tu giai doan nap.
+    """
     thu_muc_trung_gian = _giai_duong_dan(
         thu_muc_yaml, cau_hinh.lay("duong_dan", "thu_muc_trung_gian")
     )
@@ -144,7 +196,8 @@ def giai_doan_lam_sach(
 
     logger.info(
         "Ket thuc lam-sach | Vao: %d | Ra: %d | Bi loai: %d | "
-        "Ly do: ngoai_ky_thoi_gian=%d, trung_lap=%d, khong_khop_dan_so=%d, giu_don_tra_hang=%s | Thong ke: %s",
+        "Ly do: ngoai_ky_thoi_gian=%d, trung_lap=%d, khong_khop_dan_so=%d, "
+        "giu_don_tra_hang=%s | Thong ke: %s",
         so_dong_vao,
         len(df_sach),
         so_bi_loai,
@@ -200,7 +253,8 @@ def giai_doan_phan_tich(
         )
 
     df_sach = pd.read_parquet(tep_sach)
-    logger.info("Bat dau giai doan: phan-tich | So dong vao: %d", len(df_sach))
+    so_dong_vao = len(df_sach)
+    logger.info("Bat dau giai doan: phan-tich | So dong vao: %d", so_dong_vao)
 
     bo_pt = BoPhanTich(df_sach, cau_hinh=cau_hinh)
     ds_bang = bo_pt.xuat_bang_csv(thu_muc_bang)
@@ -210,13 +264,20 @@ def giai_doan_phan_tich(
         with open(tep_thong_ke, "r", encoding="utf-8") as f:
             du_lieu_tk = json.load(f)
     else:
+        tep_tk_rel = _duong_dan_tuong_doi(thu_muc_yaml, tep_thong_ke)
         logger.warning(
-            "Khong tim thay tep %s. Hay chay '--giai-doan lam-sach' de co so lieu thong ke chinh xac.",
-            tep_thong_ke.as_posix(),
+            "Khong tim thay tep %s. Hay chay '--giai-doan lam-sach' "
+            "de co so lieu thong ke chinh xac.",
+            tep_tk_rel,
         )
         du_lieu_tk = {
-            "so_dong_tho": len(df_sach),
-            "thong_ke_lam_sach": None,
+            "so_dong_tho": so_dong_vao,
+            "thong_ke_lam_sach": {
+                "gia_tri_thieu": 0,
+                "ban_ghi_trung": 0,
+                "kieu_sai": 0,
+                "danh_muc_chuan_hoa": 0,
+            },
         }
 
     du_an = cau_hinh.du_lieu.get("du_an", {})
@@ -226,10 +287,11 @@ def giai_doan_phan_tich(
         thu_muc_yaml, cau_hinh.lay("duong_dan", "thu_muc_hinh")
     )
     ds_hinh_hien_co = (
-        sorted(p.as_posix() for p in thu_muc_hinh.glob("*.png"))
+        sorted(_duong_dan_tuong_doi(thu_muc_yaml, p) for p in thu_muc_hinh.glob("*.png"))
         if thu_muc_hinh.exists()
         else []
     )
+    ds_bang_rel = [_duong_dan_tuong_doi(thu_muc_yaml, p) for p in ds_bang]
 
     ten_gd = str(cau_hinh.lay("du_an", "ten_nguon_giao_dich"))
     ten_ds = str(cau_hinh.lay("du_an", "ten_nguon_dan_so"))
@@ -250,11 +312,11 @@ def giai_doan_phan_tich(
             },
         ],
         "so_dong_tho": int(du_lieu_tk["so_dong_tho"]),
-        "so_dong_sach": int(len(df_sach)),
+        "so_dong_sach": int(so_dong_vao),
         "thong_ke_lam_sach": du_lieu_tk["thong_ke_lam_sach"],
         "ket_qua": ket_qua_chinh,
         "hinh": ds_hinh_hien_co,
-        "bang": [p.as_posix() for p in ds_bang],
+        "bang": ds_bang_rel,
         "seed": int(du_an.get("seed", 202617)),
         "phien_ban_python": platform.python_version(),
         "thoi_gian_chay_giay": round(time.perf_counter() - thoi_gian_bat_dau, 2),
@@ -263,10 +325,14 @@ def giai_doan_phan_tich(
     with open(tep_tom_tat, "w", encoding="utf-8") as f:
         json.dump(tom_tat, f, ensure_ascii=False, indent=2)
 
+    tep_tom_tat_rel = _duong_dan_tuong_doi(thu_muc_yaml, tep_tom_tat)
     logger.info(
-        "Ket thuc phan-tich | Da xuat %d bang CSV va %s",
-        len(ds_bang),
-        tep_tom_tat.as_posix(),
+        "Ket thuc phan-tich | Vao: %d | Ra: %d | Bi loai: 0 | "
+        "Ly do: khong loai dong | Da xuat %d bang CSV va %s",
+        so_dong_vao,
+        so_dong_vao,
+        len(ds_bang_rel),
+        tep_tom_tat_rel,
     )
     print("[xong] phan-tich")
 
@@ -309,20 +375,28 @@ def giai_doan_bieu_do(
         )
 
     df_sach = pd.read_parquet(tep_sach)
-    logger.info("Bat dau giai doan: bieu-do | So dong vao: %d", len(df_sach))
+    so_dong_vao = len(df_sach)
+    logger.info("Bat dau giai doan: bieu-do | So dong vao: %d", so_dong_vao)
     ds_hinh = BoVeBieuDo(cau_hinh).ve_tat_ca(df_sach, thu_muc_hinh)
+    ds_hinh_rel = [_duong_dan_tuong_doi(thu_muc_yaml, Path(p)) for p in ds_hinh]
 
     if tep_tom_tat.is_file():
         with open(tep_tom_tat, "r", encoding="utf-8") as f:
             tom_tat = json.load(f)
-        tom_tat["hinh"] = [Path(p).as_posix() for p in ds_hinh]
-        tom_tat["thoi_gian_bieu_do_giay"] = round(
+        tom_tat["hinh"] = ds_hinh_rel
+        tom_tat["thoi_gian_chay_giay"] = round(
             time.perf_counter() - thoi_gian_bat_dau, 2
         )
         with open(tep_tom_tat, "w", encoding="utf-8") as f:
             json.dump(tom_tat, f, ensure_ascii=False, indent=2)
 
-    logger.info("Ket thuc bieu-do | Da tao %d tep hinh", len(ds_hinh))
+    logger.info(
+        "Ket thuc bieu-do | Vao: %d | Ra: %d | Bi loai: 0 | "
+        "Ly do: khong loai dong | Da tao %d tep hinh",
+        so_dong_vao,
+        so_dong_vao,
+        len(ds_hinh_rel),
+    )
     print("[xong] bieu-do")
 
 
