@@ -134,3 +134,69 @@ def test_nap_du_lieu_dinh_dang_khong_ho_tro(tmp_path: Path) -> None:
 
     with pytest.raises(LoiDuLieuError):
         nap_du_lieu(tep_yaml)
+
+
+def test_nap_csv_giu_giao_dich_co_gio_ngay_cuoi_h6(tmp_path):
+    """R4/H6: giao dich 2024-12-31 15:30:00 khong bi loai khi ngay_ket_thuc='2024-12-31'."""
+    tep = tmp_path / "ngay_cuoi.csv"
+    tep.write_text(
+        "invoice_id,ordered_on,sales_dollars\n"
+        "INV-1,2024-12-31 00:00:00,100.0\n"
+        "INV-2,2024-12-31 15:30:00,200.0\n"
+        "INV-3,2025-01-01 00:00:00,300.0\n",
+        encoding="utf-8",
+    )
+    df = NapCsv(tep, ngay_bat_dau="2024-10-01", ngay_ket_thuc="2024-12-31").doc()
+    assert df["invoice_id"].tolist() == ["INV-1", "INV-2"]
+
+
+def test_nap_csv_thieu_cot_ordered_on_nem_thieu_cot_error_m3(tmp_path):
+    """R7/M3: loc thoi gian khi cot_bat_buoc=None nhung thieu ordered_on phai nem ThieuCotError."""
+    tep = tmp_path / "khong_co_ngay.csv"
+    tep.write_text("invoice_id,sales_dollars\nINV-1,50.0\n", encoding="utf-8")
+    with pytest.raises(ThieuCotError):
+        NapCsv(tep, cot_bat_buoc=None, ngay_bat_dau="2024-10-01").doc()
+
+
+def test_nap_csv_thu_muc_khong_phan_biet_hoa_thuong_m3(tmp_path):
+    """M3: thu muc chua tep duoi .CSV viet hoa van duoc nap day du."""
+    (tmp_path / "DU_LIEU.CSV").write_text(
+        "invoice_id,ordered_on,sales_dollars\nINV-1,2024-10-15,10.0\n",
+        encoding="utf-8",
+    )
+    df = NapCsv(tmp_path).doc()
+    assert len(df) == 1
+
+
+def test_nap_json_dict_don_nem_loi_du_lieu_error_m2(tmp_path):
+    """R5/M2: tep JSON la dict 1 ban ghi phai boc thanh LoiDuLieuError."""
+    tep = tmp_path / "dict_don.json"
+    tep.write_text(
+        json.dumps(
+            {
+                "county_fips_code": "19153",
+                "calendar_year": 2024,
+                "population": 500000,
+            }
+        ),
+        encoding="utf-8",
+    )
+    with pytest.raises(LoiDuLieuError):
+        NapJson(tep, nam_dan_so=2024).doc()
+
+
+def test_nap_json_calendar_year_tron_int_va_iso_m2(tmp_path):
+    """R6/M2: calendar_year tron so nguyen 2024 va chuoi ISO 2024-07-01 giu du ca 2 dong."""
+    tep = tmp_path / "tron_nam.json"
+    du_lieu = [
+        {"county_fips_code": "19153", "calendar_year": 2024, "population": 500000},
+        {
+            "county_fips_code": "19059",
+            "calendar_year": "2024-07-01T00:00:00.000",
+            "population": 18000,
+        },
+        {"county_fips_code": "19051", "calendar_year": 2023, "population": 9000},
+    ]
+    tep.write_text(json.dumps(du_lieu), encoding="utf-8")
+    df = NapJson(tep, nam_dan_so=2024).doc()
+    assert sorted(df["county_fips_code"].tolist()) == ["19059", "19153"]

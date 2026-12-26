@@ -3,11 +3,10 @@
 import json
 from pathlib import Path
 
-
 import pandas as pd
 
 from .cau_hinh import CauHinh
-from .lop_co_so import BangRongError, LoiDuLieuError, NapDuLieu
+from .lop_co_so import BangRongError, LoiDuLieuError, NapDuLieu, ThieuCotError
 
 
 class NapCsv(NapDuLieu):
@@ -60,37 +59,56 @@ class NapCsv(NapDuLieu):
         return df
 
     def _loc_thoi_gian(self, df: pd.DataFrame) -> pd.DataFrame:
-        """Loc cac ban ghi giao dich nam trong khoang ngay quy dinh.
+        """Loc du lieu giao dich theo khoang ngay_bat_dau va ngay_ket_thuc.
 
         Tham so:
-            df: bang du lieu giao dich da gop.
+            df: DataFrame giao dich da gop tu cac tep CSV.
 
         Tra ve:
-            DataFrame chi gom cac giao dich trong khoang thoi gian loc.
+            DataFrame da loc trong khoang thoi gian yeu cau.
 
         Ngoai le:
-            BangRongError: khi khong con ban ghi nao sau khi loc thoi gian.
+            ThieuCotError: khi thieu cot ordered_on luc co moc loc thoi gian.
+            LoiDuLieuError: khi moc ngay_bat_dau hoac ngay_ket_thuc khong hop le.
+            BangRongError: khi khong con dong nao sau khi loc.
         """
         if self._ngay_bat_dau is None and self._ngay_ket_thuc is None:
             return df
 
+        if "ordered_on" not in df.columns:
+            raise ThieuCotError(
+                f"Thieu cot bat buoc 'ordered_on' de loc thoi gian tai: {self._duong_dan}"
+            )
+
         ngay = pd.to_datetime(
-            df["ordered_on"].astype(str).str.strip(),
+            df["ordered_on"].astype("string").str.strip(),
             format="mixed",
             errors="coerce",
         )
         dieu_kien = ngay.notna()
-        if self._ngay_bat_dau is not None:
-            dieu_kien &= ngay >= pd.to_datetime(self._ngay_bat_dau)
-        if self._ngay_ket_thuc is not None:
-            dieu_kien &= ngay <= pd.to_datetime(self._ngay_ket_thuc)
 
-        df_loc = df.loc[dieu_kien].reset_index(drop=True)
-        if df_loc.empty:
+        try:
+            if self._ngay_bat_dau is not None:
+                ngay_dau = pd.Timestamp(self._ngay_bat_dau)
+                dieu_kien &= ngay >= ngay_dau
+
+            if self._ngay_ket_thuc is not None:
+                ngay_cuoi = pd.Timestamp(self._ngay_ket_thuc)
+                if ngay_cuoi == ngay_cuoi.normalize():
+                    dieu_kien &= ngay < (ngay_cuoi + pd.Timedelta(days=1))
+                else:
+                    dieu_kien &= ngay <= ngay_cuoi
+        except ValueError as err:
+            raise LoiDuLieuError(
+                f"Moc loc thoi gian khong hop le tai {self._duong_dan}: {err}"
+            ) from err
+
+        ket_qua = df.loc[dieu_kien].reset_index(drop=True)
+        if ket_qua.empty:
             raise BangRongError(
-                f"Khong co giao dich nao trong khoang thoi gian loc tai: {self._duong_dan}"
+                f"Khong con dong nao sau khi loc khoang thoi gian tai: {self._duong_dan}"
             )
-        return df_loc
+        return ket_qua
 
     def doc(self) -> pd.DataFrame:
         """Doc toan bo tep CSV va tra ve bang giao dich da loc thoi gian.
@@ -109,12 +127,16 @@ class NapCsv(NapDuLieu):
         if self._duong_dan.is_file():
             df_gop = self._doc_mot_tep(self._duong_dan)
         else:
-            cac_tep = sorted(self._duong_dan.glob("*.csv"))
-            if not cac_tep:
+            danh_sach_tep = sorted(
+                tep
+                for tep in self._duong_dan.iterdir()
+                if tep.is_file() and tep.suffix.lower() == ".csv"
+            )
+            if not danh_sach_tep:
                 raise LoiDuLieuError(
                     f"Khong tim thay tep CSV nao trong thu muc: {self._duong_dan}"
                 )
-            cac_bang = [self._doc_mot_tep(tep) for tep in cac_tep]
+            cac_bang = [self._doc_mot_tep(tep) for tep in danh_sach_tep]
             df_gop = pd.concat(cac_bang, ignore_index=True)
 
         return self._loc_thoi_gian(df_gop)
@@ -160,38 +182,64 @@ class NapJson(NapDuLieu):
             ThieuCotError: khi thieu cot bat buoc.
         """
         try:
-            with self._duong_dan.open("r", encoding="utf-8") as f:
-                du_lieu_tho = json.load(f)
+            with self._duong_dan.open("r", encoding="utf-8-sig") as tep:
+                du_lieu = json.load(tep)
         except Exception as err:
             raise LoiDuLieuError(
                 f"Khong doc duoc tep JSON {self._duong_dan}: {err}"
             ) from err
 
-        if isinstance(du_lieu_tho, list):
-            df = pd.DataFrame(du_lieu_tho)
-        elif (
-            isinstance(du_lieu_tho, dict)
-            and "data" in du_lieu_tho
-            and "meta" in du_lieu_tho
-        ):
-            cot_meta = [
-                c.get("fieldName", "")
-                for c in du_lieu_tho["meta"].get("view", {}).get("columns", [])
-            ]
-            df = pd.DataFrame(du_lieu_tho["data"], columns=cot_meta)
-        elif isinstance(du_lieu_tho, dict):
-            df = pd.DataFrame(du_lieu_tho)
-        else:
-            raise LoiDuLieuError(f"Cau truc JSON khong hop le tai: {self._duong_dan}")
+        try:
+            if isinstance(du_lieu, dict) and "data" in du_lieu and "meta" in du_lieu:
+                cot_meta = du_lieu["meta"]["view"]["columns"]
+                ten_cot = [cot["fieldName"] for cot in cot_meta]
+                bang_data = du_lieu["data"]
+                if not isinstance(bang_data, list):
+                    raise LoiDuLieuError(
+                        "Truong 'data' trong JSON Socrata phai la danh sach."
+                    )
+                df = pd.DataFrame(bang_data, columns=ten_cot)
+            elif isinstance(du_lieu, list):
+                if not du_lieu:
+                    raise BangRongError(
+                        f"Tep JSON khong co ban ghi nao tai: {self._duong_dan}"
+                    )
+                if not all(isinstance(dong, dict) for dong in du_lieu):
+                    raise LoiDuLieuError(
+                        "Danh sach JSON phai gom cac ban ghi dang doi tuong (dict)."
+                    )
+                df = pd.DataFrame(du_lieu)
+            elif isinstance(du_lieu, dict):
+                df = pd.DataFrame(du_lieu)
+            else:
+                raise LoiDuLieuError(
+                    f"Cau truc JSON khong hop le tai: {self._duong_dan}"
+                )
+        except (LoiDuLieuError, BangRongError):
+            raise
+        except (KeyError, TypeError, ValueError) as err:
+            raise LoiDuLieuError(
+                f"Khong the chuyen doi du lieu JSON thanh bang tai {self._duong_dan}: {err}"
+            ) from err
 
         self.kiem_tra_bang(df)
 
-        if self._nam_dan_so is not None and "calendar_year" in df.columns:
-            nam_so = pd.to_numeric(df["calendar_year"], errors="coerce")
-            if nam_so.isna().all():
-                nam_so = pd.to_datetime(
-                    df["calendar_year"].astype(str), errors="coerce"
+        if self._nam_dan_so is not None:
+            if "calendar_year" not in df.columns:
+                raise ThieuCotError(
+                    f"Thieu cot bat buoc 'calendar_year' de loc nam dan so tai: {self._duong_dan}"
+                )
+            goc = df["calendar_year"]
+            nam_so = pd.to_numeric(goc, errors="coerce")
+            can_parse_ngay = nam_so.isna() & goc.notna()
+            if can_parse_ngay.any():
+                nam_ngay = pd.to_datetime(
+                    goc.loc[can_parse_ngay].astype("string").str.strip(),
+                    format="mixed",
+                    errors="coerce",
                 ).dt.year
+                nam_so = nam_so.combine_first(nam_ngay)
+
             df = df.loc[nam_so == self._nam_dan_so].reset_index(drop=True)
             if df.empty:
                 raise BangRongError(
