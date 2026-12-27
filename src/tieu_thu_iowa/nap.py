@@ -1,6 +1,4 @@
-"""doc nguon giao dich CSV va dan so JSON"""
-
-"""doc nguon giao dich CSV va dan so JSON"""
+"""Doc nguon giao dich CSV va dan so JSON."""
 
 import json
 import logging

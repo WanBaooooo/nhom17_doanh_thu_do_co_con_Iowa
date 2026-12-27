@@ -145,6 +145,8 @@ class BoLamSach:
                         .astype("object")
                         .fillna(gia_tri_bu.astype("object"))
                     )
+                sau_na = int(ket_qua[cot].isna().sum())
+                so_dien_bu += max(0, truoc_na - sau_na)
 
         # 3. Gan gia tri mac dinh ("UNKNOWN") cho cac o dia ly va chuoi con thieu
         mac_dinh: str = str(

@@ -22,10 +22,10 @@
   "so_dong_tho": 2590975,
   "so_dong_sach": 685345,
   "thong_ke_lam_sach": {
-    "gia_tri_thieu": 2110,
+    "gia_tri_thieu": 1340,
     "ban_ghi_trung": 0,
-    "kieu_sai": 18135981,
-    "danh_muc_chuan_hoa": 645496
+    "kieu_sai": 4796879,
+    "danh_muc_chuan_hoa": 173342
   },
   "ket_qua": {
     "so_quan_phan_tich": 99,
@@ -35,50 +35,22 @@
     "quan_thap_nhat": "DAVIS",
     "doanh_thu_1000_dan_thap_nhat_usd": 4190.84,
     "so_chai_1000_dan_thap_nhat": 294.79,
+    "quan_so_chai_cao_nhat": "CLINTON",
+    "so_chai_1000_dan_max": 4159.51,
+    "quan_so_chai_thap_nhat": "DAVIS",
+    "so_chai_1000_dan_min": 294.79,
+    "ty_so_so_chai_cao_tren_thap": 14.11,
     "trung_vi_doanh_thu_1000_dan_usd": 26651.81,
     "trung_vi_so_chai_1000_dan": 1817.58,
     "ty_so_cao_tren_thap": 15.52,
-    "top_5_quan": [
-      {
-        "county_fips_code": "19059",
-        "county_name": "DICKINSON",
-        "doanh_thu_tren_1000_dan_usd": 65041.42,
-        "so_chai_tren_1000_dan": 3800.53
-      },
-      {
-        "county_fips_code": "19045",
-        "county_name": "CLINTON",
-        "doanh_thu_tren_1000_dan_usd": 64602.59,
-        "so_chai_tren_1000_dan": 4159.51
-      },
-      {
-        "county_fips_code": "19033",
-        "county_name": "CERRO GORDO",
-        "doanh_thu_tren_1000_dan_usd": 57542.36,
-        "so_chai_tren_1000_dan": 3938.23
-      },
-      {
-        "county_fips_code": "19153",
-        "county_name": "POLK",
-        "doanh_thu_tren_1000_dan_usd": 55208.13,
-        "so_chai_tren_1000_dan": 3663.64
-      },
-      {
-        "county_fips_code": "19027",
-        "county_name": "CARROLL",
-        "doanh_thu_tren_1000_dan_usd": 47867.6,
-        "so_chai_tren_1000_dan": 2764.44
-      }
-    ],
-    "top_5_vs_toan_bang": {
-      "top_5_doanh_thu_1000_dan_usd": 56079.05,
-      "toan_bang_doanh_thu_1000_dan_usd": 38247.53,
-      "top_5_so_chai_1000_dan": 3692.59,
-      "toan_bang_so_chai_1000_dan": 2580.2,
-      "ty_trong_doanh_thu_top5_pct": 29.1,
-      "ty_trong_so_chai_top5_pct": 28.4,
-      "ty_trong_dan_so_top5_pct": 19.84
-    }
+    "top_5_quan_danh_sach": "DICKINSON, CLINTON, CERRO GORDO, POLK, CARROLL",
+    "top_5_doanh_thu_1000_dan_usd": 56079.05,
+    "toan_bang_doanh_thu_1000_dan_usd": 38247.53,
+    "top_5_so_chai_1000_dan": 3692.59,
+    "toan_bang_so_chai_1000_dan": 2580.2,
+    "top_5_ty_trong_doanh_thu_pct": 29.1,
+    "top_5_ty_trong_so_chai_pct": 28.4,
+    "top_5_ty_trong_dan_so_pct": 19.84
   },
   "hinh": [
     "ket_qua/hinh/h1_top10_va_bottom5_doanh_thu_1000_dan.png",
@@ -90,9 +62,10 @@
   "bang": [
     "ket_qua/bang/b1_tieu_thu_theo_quan.csv",
     "ket_qua/bang/b2_tong_hop_theo_danh_muc.csv",
-    "ket_qua/bang/b3_top5_quan_vs_toan_bang.csv"
+    "ket_qua/bang/b3_top5_quan_vs_toan_bang.csv",
+    "ket_qua/bang/b4_co_cau_danh_muc_top5_vs_toan_bang.csv"
   ],
   "seed": 202617,
   "phien_ban_python": "3.14.7",
-  "thoi_gian_chay_giay": 551.57
+  "thoi_gian_chay_giay": 84.49
 }

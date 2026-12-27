@@ -19,7 +19,7 @@ Trường hợp cần tải lại bản gốc từ nguồn mở để kiểm ch�
 
 | Tên tệp | Loại | Kích thước (Bytes) | Mã SHA-256 |
 | :--- | :--- | ---: | :--- |
-|county_population_in_iowa_by_year_707_rows.json` | JSON | 424,797 | `DD8D5EB1302397D738FC9E3717245E3EADBC773E8855ED935ECB318D26B7B45F` |
+| `county_population_in_iowa_by_year_707_rows.json` | JSON | 424,797 | `DD8D5EB1302397D738FC9E3717245E3EADBC773E8855ED935ECB318D26B7B45F` |
 | `iowa_liquor_sales_2024_1261_rows_part_0001_a.csv` | CSV | 53,769,489 | `F34211E6C931C194B2A4C04884244914447CC2D9AB9FABDEF57D70FD1BB6DE1B` |
 | `iowa_liquor_sales_2024_1261_rows_part_0001_b.csv` | CSV | 53,760,697 | `0371467179C699B78E619F165276199160C62B2B3ABD5CFE8AF691A987BD3918` |
 | `iowa_liquor_sales_2024_1261_rows_part_0002.csv` | CSV | 91,583,653 | `C1FAFE2C83D969C642594F288BB036B4E714C0BCE47C5006E6581DF4A065438F` |

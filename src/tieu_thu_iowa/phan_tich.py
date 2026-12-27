@@ -437,7 +437,7 @@ class BoPhanTich:
 
         return [tep_b1, tep_b2, tep_b3, tep_b4]
 
-    def tra_loi_cau_hoi(self) -> dict[str, int | float | str | None]:
+    def tra_loi_cau_hoi(self) -> dict[str, object]:
         """Tong hop cac chi so phang tra loi cau hoi nghien cuu ve chenh lech giua cac quan.
 
         Tham so:
@@ -565,7 +565,7 @@ def tong_hop(
 
 def tra_loi_cau_hoi(
     df: pd.DataFrame,
-) -> dict[str, int | float | str | None]:
+) -> dict[str, object]:
     """Ham cong khai tinh toan cac chi so chinh de tra loi cau hoi nghien cuu.
 
     Tham so:

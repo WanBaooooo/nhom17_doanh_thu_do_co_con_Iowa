@@ -131,4 +131,4 @@ Ket qua phan tich Quy 4 nam 2024 tren **99 quan** tai bang Iowa (`685,345` giao 
 ## Moi truong
 - Python `3.14.7` tren Windows 11 (quan ly thu vien bang `.venv` va `requirements.txt`).
 - Seed tai lap co dinh: `202617` (`cau_hinh.yaml`).
-- Thoi gian chay toan trinh (`nap` -> `lam-sach` -> `phan-tich` -> `bieu-do`): duoi 2 phut tren Windows (nhanh hon nguong 5 phut theo yeu cau; chi tiet cap nhat tai `ket_qua/tom_tat.json`).
+- Thoi gian chay toan trinh (`nap` -> `lam-sach` -> `phan-tich` -> `bieu-do`): `84.49` giay .
