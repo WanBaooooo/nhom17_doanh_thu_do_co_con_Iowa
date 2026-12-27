@@ -78,12 +78,15 @@ def test_tra_loi_cau_hoi_chi_so_1000_dan_va_top5() -> None:
     assert pytest.approx(ket_qua["so_chai_1000_dan_thap_nhat"]) == 2.0
     assert pytest.approx(ket_qua["ty_so_cao_tren_thap"]) == 3.0
 
-    assert len(ket_qua["top_5_quan"]) == 5
-    so_sanh = ket_qua["top_5_vs_toan_bang"]
-    assert pytest.approx(so_sanh["top_5_doanh_thu_1000_dan_usd"]) == 44.54
-    assert pytest.approx(so_sanh["toan_bang_doanh_thu_1000_dan_usd"]) == 44.38
-    assert pytest.approx(so_sanh["top_5_so_chai_1000_dan"]) == 2.42
-    assert pytest.approx(so_sanh["toan_bang_so_chai_1000_dan"]) == 2.42
+    for gia_tri in ket_qua.values():
+        assert isinstance(gia_tri, (int, float, str)) or gia_tri is None
+
+    ds_top = [ten.strip() for ten in str(ket_qua["top_5_quan_danh_sach"]).split(",")]
+    assert len(ds_top) == 5
+    assert pytest.approx(ket_qua["top_5_doanh_thu_1000_dan_usd"]) == 44.54
+    assert pytest.approx(ket_qua["toan_bang_doanh_thu_1000_dan_usd"]) == 44.38
+    assert pytest.approx(ket_qua["top_5_so_chai_1000_dan"]) == 2.42
+    assert pytest.approx(ket_qua["toan_bang_so_chai_1000_dan"]) == 2.42
 
 
 def test_tra_loi_cau_hoi_bien_trung_fips_va_dan_so_khong_hop_le() -> None:
@@ -122,11 +125,12 @@ def test_bo_phan_tich_getitem_va_cau_hinh_tuy_chinh(tmp_path: Path) -> None:
         _ = bo_pt["cot_sai"]
 
     kq = bo_pt.tra_loi_cau_hoi()
-    assert len(kq["top_2_quan"]) == 2
+    ds_top = [ten.strip() for ten in str(kq["top_2_quan_danh_sach"]).split(",")]
+    assert len(ds_top) == 2
     assert pytest.approx(kq["doanh_thu_1000_dan_cao_nhat_usd"]) == 6.0
 
 
-def test_xuat_bang_csv_xuat_du_3_tep(tmp_path: Path) -> None:
+def test_xuat_bang_csv_xuat_du_4_tep(tmp_path: Path) -> None:
     df = tao_du_lieu_mau_phan_tich()
     bo_pt = BoPhanTich(df)
     ds_tep = bo_pt.xuat_bang_csv(tmp_path)

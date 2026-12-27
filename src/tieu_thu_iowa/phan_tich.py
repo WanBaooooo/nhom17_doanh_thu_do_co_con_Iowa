@@ -7,6 +7,25 @@ from .cau_hinh import CauHinh
 from .lop_co_so import BangRongError, LoiCauHinhError, LoiDuLieuError, ThieuCotError
 
 
+def _chuan_hoa_fips_series(cot: pd.Series) -> pd.Series:
+    """Chuan hoa cot county_fips_code ve chuoi 5 chu so (bo duoi .0, zfill(5)).
+
+    Tham so:
+        cot: Series chua ma FIPS.
+
+    Tra ve:
+        Series chuoi 5 ky tu; giu NA neu gia tri rong hoac thieu.
+
+    Ngoai le:
+        Khong co.
+    """
+    chuoi = cot.astype("string").str.strip()
+    chuoi = chuoi.mask(chuoi == "", pd.NA)
+    chuoi = chuoi.str.replace(r"\.0+$", "", regex=True)
+    la_so = chuoi.str.fullmatch(r"\d+").fillna(False)
+    return chuoi.where(~la_so, chuoi.str.zfill(5))
+
+
 class BoPhanTich:
     """Lop thuc hien tong hop, tinh chi so theo dan so va tra loi cau hoi nghien cuu."""
 
@@ -155,7 +174,7 @@ class BoPhanTich:
             Khong co.
 
         Tra ve:
-            Bang DataFrame chi so theo tung county_fips_code 
+            Bang DataFrame chi so theo tung county_fips_code
             sap xep giam dan theo doanh thu binh quan.
 
         Ngoai le:
@@ -300,16 +319,25 @@ class BoPhanTich:
         """
         df_quan = bang_quan if bang_quan is not None else self.tinh_chi_so_tren_1000_dan()
         cot_nhom = "nhom_san_pham" if "nhom_san_pham" in self._df.columns else "category_name"
-        self.kiem_tra_cot([cot_nhom, "county_fips_code", "sales_dollars"])
+        self.kiem_tra_cot([cot_nhom, "county_fips_code", "population", "sales_dollars"])
 
-        fips_top = set(df_quan.head(self._top_n_quan)["county_fips_code"].astype(str))
-        df_top = self._df[self._df["county_fips_code"].astype(str).isin(fips_top)]
+        df_hop_le = self._df.dropna(subset=["county_fips_code", "population"]).copy()
+        df_hop_le = df_hop_le[df_hop_le["population"] > 0]
+        if df_hop_le.empty:
+            raise LoiDuLieuError("Khong co dong du lieu nao co dan so hop le (> 0).")
 
-        tong_all = float(self._df["sales_dollars"].sum())
+        fips_hop_le = _chuan_hoa_fips_series(df_hop_le["county_fips_code"])
+        fips_top_series = _chuan_hoa_fips_series(
+            df_quan.head(self._top_n_quan)["county_fips_code"]
+        )
+        fips_top = set(fips_top_series.dropna().tolist())
+        df_top = df_hop_le[fips_hop_le.isin(fips_top)]
+
+        tong_all = float(df_hop_le["sales_dollars"].sum())
         tong_top = float(df_top["sales_dollars"].sum())
 
         bang_all = (
-            self._df.groupby(cot_nhom, as_index=False, dropna=False)["sales_dollars"]
+            df_hop_le.groupby(cot_nhom, as_index=False, dropna=False)["sales_dollars"]
             .sum()
             .rename(columns={"sales_dollars": "doanh_thu_toan_bang_usd"})
         )
@@ -385,10 +413,22 @@ class BoPhanTich:
             if cot in bang_b2.columns:
                 bang_b2[cot] = bang_b2[cot].round(2)
 
-        tep_b1 = thu_muc / "b1_tieu_thu_theo_quan.csv"
-        tep_b2 = thu_muc / "b2_tong_hop_theo_danh_muc.csv"
-        tep_b3 = thu_muc / f"b3_top{self._top_n_quan}_quan_vs_toan_bang.csv"
-        tep_b4 = thu_muc / f"b4_co_cau_danh_muc_top{self._top_n_quan}_vs_toan_bang.csv"
+        cfg_pt = self._cau_hinh.du_lieu.get("phan_tich", {})
+        ten_b1 = str(cfg_pt.get("tep_bang_quan") or "b1_tieu_thu_theo_quan.csv")
+        ten_b2 = str(cfg_pt.get("tep_bang_danh_muc") or "b2_tong_hop_theo_danh_muc.csv")
+        ten_b3 = str(
+            cfg_pt.get("tep_bang_so_sanh")
+            or f"b3_top{self._top_n_quan}_quan_vs_toan_bang.csv"
+        )
+        ten_b4 = str(
+            cfg_pt.get("tep_bang_co_cau")
+            or f"b4_co_cau_danh_muc_top{self._top_n_quan}_vs_toan_bang.csv"
+        )
+
+        tep_b1 = thu_muc / ten_b1
+        tep_b2 = thu_muc / ten_b2
+        tep_b3 = thu_muc / ten_b3
+        tep_b4 = thu_muc / ten_b4
 
         bang_b1.to_csv(tep_b1, index=False, encoding="utf-8")
         bang_b2.to_csv(tep_b2, index=False, encoding="utf-8")
@@ -397,14 +437,14 @@ class BoPhanTich:
 
         return [tep_b1, tep_b2, tep_b3, tep_b4]
 
-    def tra_loi_cau_hoi(self) -> dict[str, object]:
-        """Tong hop cac chi so tra loi cau hoi nghien cuu ve chenh lech tieu thu giua cac quan.
+    def tra_loi_cau_hoi(self) -> dict[str, int | float | str | None]:
+        """Tong hop cac chi so phang tra loi cau hoi nghien cuu ve chenh lech giua cac quan.
 
         Tham so:
             Khong co.
 
         Tra ve:
-            Tu dien chua cac chi so cao nhat, thap nhat, trung vi, ty so va so sanh top N quan.
+            Tu dien phang (moi gia tri la int, float, str hoac None) chua cac chi so chinh.
 
         Ngoai le:
             ThieuCotError: khi thieu cot bat buoc.
@@ -447,15 +487,10 @@ class BoPhanTich:
 
         dong_top = bang_so_sanh.iloc[0]
         dong_bang = bang_so_sanh.iloc[1]
-        ds_top = [
-            {
-                "county_fips_code": str(dong["county_fips_code"]),
-                "county_name": str(dong["county_name"]),
-                "doanh_thu_tren_1000_dan_usd": round(float(dong["doanh_thu_tren_1000_dan_usd"]), 2),
-                "so_chai_tren_1000_dan": round(float(dong["so_chai_tren_1000_dan"]), 2),
-            }
-            for _, dong in bang_quan.head(self._top_n_quan).iterrows()
-        ]
+        ds_ten_top = ", ".join(
+            str(ten) for ten in bang_quan.head(self._top_n_quan)["county_name"].tolist()
+        )
+        n = self._top_n_quan
 
         return {
             "so_quan_phan_tich": int(len(bang_quan)),
@@ -481,28 +516,16 @@ class BoPhanTich:
                 float(bang_quan["so_chai_tren_1000_dan"].median()), 2
             ),
             "ty_so_cao_tren_thap": ty_so,
-            f"top_{self._top_n_quan}_quan": ds_top,
-            f"top_{self._top_n_quan}_vs_toan_bang": {
-                f"top_{self._top_n_quan}_doanh_thu_1000_dan_usd": float(
-                    dong_top["doanh_thu_tren_1000_dan_usd"]
-                ),
-                "toan_bang_doanh_thu_1000_dan_usd": float(
-                    dong_bang["doanh_thu_tren_1000_dan_usd"]
-                ),
-                f"top_{self._top_n_quan}_so_chai_1000_dan": float(
-                    dong_top["so_chai_tren_1000_dan"]
-                ),
-                "toan_bang_so_chai_1000_dan": float(dong_bang["so_chai_tren_1000_dan"]),
-                f"ty_trong_doanh_thu_top{self._top_n_quan}_pct": float(
-                    dong_top["ty_trong_doanh_thu_pct"]
-                ),
-                f"ty_trong_so_chai_top{self._top_n_quan}_pct": float(
-                    dong_top["ty_trong_so_chai_pct"]
-                ),
-                f"ty_trong_dan_so_top{self._top_n_quan}_pct": float(
-                    dong_top["ty_trong_dan_so_pct"]
-                ),
-            },
+            f"top_{n}_quan_danh_sach": ds_ten_top,
+            f"top_{n}_doanh_thu_1000_dan_usd": float(dong_top["doanh_thu_tren_1000_dan_usd"]),
+            "toan_bang_doanh_thu_1000_dan_usd": float(
+                dong_bang["doanh_thu_tren_1000_dan_usd"]
+            ),
+            f"top_{n}_so_chai_1000_dan": float(dong_top["so_chai_tren_1000_dan"]),
+            "toan_bang_so_chai_1000_dan": float(dong_bang["so_chai_tren_1000_dan"]),
+            f"top_{n}_ty_trong_doanh_thu_pct": float(dong_top["ty_trong_doanh_thu_pct"]),
+            f"top_{n}_ty_trong_so_chai_pct": float(dong_top["ty_trong_so_chai_pct"]),
+            f"top_{n}_ty_trong_dan_so_pct": float(dong_top["ty_trong_dan_so_pct"]),
         }
 
     def __repr__(self) -> str:
@@ -542,14 +565,14 @@ def tong_hop(
 
 def tra_loi_cau_hoi(
     df: pd.DataFrame,
-) -> dict[str, object]:
+) -> dict[str, int | float | str | None]:
     """Ham cong khai tinh toan cac chi so chinh de tra loi cau hoi nghien cuu.
 
     Tham so:
         df: bang du lieu sach da hop nhat dan so.
 
     Tra ve:
-        Tu dien chua ket qua phan tich chenh lech tieu thu giua cac quan va top N quan.
+        Tu dien phang chua ket qua phan tich chenh lech tieu thu giua cac quan va top N quan.
 
     Ngoai le:
         BangRongError: khi bang du lieu dau vao rong.
