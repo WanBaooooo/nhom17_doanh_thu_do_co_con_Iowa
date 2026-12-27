@@ -54,3 +54,4 @@ Tập dữ liệu sạch sau pipeline gồm **685.345 dòng** và **25 cột** =
 | 1 | `tra_hang` | `bool` | `BoLamSach.xu_ly_don_tra_hang` | `True` nếu đơn có tiền tố `RINV-` hoặc có ít nhất một cột sản lượng/doanh thu âm; ngược lại `False` (Q4/2024: 772 dòng `True`). |
 | 2 | `nhom_san_pham` | `string` (nullable) | `BoLamSach.chuan_hoa_danh_muc` | Nhóm sản phẩm gom từ 44 `category_name` theo thứ tự từ khóa trong `cau_hinh.yaml`: `Whiskey`, `Vodka`, `Liqueurs`, `Tequila`, `Rum`, `Brandy`, `Gin`, `Khac`. |
 | 3 | `geographic_name` | `string` (nullable) | `BoHopNhat.hop_nhat` (từ JSON dân số) | Tên địa lý đầy đủ của quận tại Iowa (vd: `Polk County, Iowa`), khớp 99/99 quận với `county_fips_code`. |
+| 4 | `population` | `int64` | `BoHopNhat.hop_nhat` (từ JSON dân số) | Dân số ước tính năm 2024 của 99 quận tại bang Iowa (3.606 đến 516.185 người), dùng làm mẫu số tính chỉ số trên mỗi 1.000 dân. |

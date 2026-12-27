@@ -136,7 +136,7 @@ def test_nap_du_lieu_dinh_dang_khong_ho_tro(tmp_path: Path) -> None:
         nap_du_lieu(tep_yaml)
 
 
-def test_nap_csv_giu_giao_dich_co_gio_ngay_cuoi_h6(tmp_path):
+def test_nap_csv_giu_giao_dich_co_gio_ngay_cuoi_h6(tmp_path: Path) -> None:
     """R4/H6: giao dich 2024-12-31 15:30:00 khong bi loai khi ngay_ket_thuc='2024-12-31'."""
     tep = tmp_path / "ngay_cuoi.csv"
     tep.write_text(
@@ -150,7 +150,7 @@ def test_nap_csv_giu_giao_dich_co_gio_ngay_cuoi_h6(tmp_path):
     assert df["invoice_id"].tolist() == ["INV-1", "INV-2"]
 
 
-def test_nap_csv_thieu_cot_ordered_on_nem_thieu_cot_error_m3(tmp_path):
+def test_nap_csv_thieu_cot_ordered_on_nem_thieu_cot_error_m3(tmp_path: Path) -> None:
     """R7/M3: loc thoi gian khi cot_bat_buoc=None nhung thieu ordered_on phai nem ThieuCotError."""
     tep = tmp_path / "khong_co_ngay.csv"
     tep.write_text("invoice_id,sales_dollars\nINV-1,50.0\n", encoding="utf-8")
@@ -158,7 +158,7 @@ def test_nap_csv_thieu_cot_ordered_on_nem_thieu_cot_error_m3(tmp_path):
         NapCsv(tep, cot_bat_buoc=None, ngay_bat_dau="2024-10-01").doc()
 
 
-def test_nap_csv_thu_muc_khong_phan_biet_hoa_thuong_m3(tmp_path):
+def test_nap_csv_thu_muc_khong_phan_biet_hoa_thuong_m3(tmp_path: Path) -> None:
     """M3: thu muc chua tep duoi .CSV viet hoa van duoc nap day du."""
     (tmp_path / "DU_LIEU.CSV").write_text(
         "invoice_id,ordered_on,sales_dollars\nINV-1,2024-10-15,10.0\n",
@@ -168,7 +168,7 @@ def test_nap_csv_thu_muc_khong_phan_biet_hoa_thuong_m3(tmp_path):
     assert len(df) == 1
 
 
-def test_nap_json_dict_don_nem_loi_du_lieu_error_m2(tmp_path):
+def test_nap_json_dict_don_nem_loi_du_lieu_error_m2(tmp_path: Path) -> None:
     """R5/M2: tep JSON la dict 1 ban ghi phai boc thanh LoiDuLieuError."""
     tep = tmp_path / "dict_don.json"
     tep.write_text(
@@ -185,7 +185,7 @@ def test_nap_json_dict_don_nem_loi_du_lieu_error_m2(tmp_path):
         NapJson(tep, nam_dan_so=2024).doc()
 
 
-def test_nap_json_calendar_year_tron_int_va_iso_m2(tmp_path):
+def test_nap_json_calendar_year_tron_int_va_iso_m2(tmp_path: Path) -> None:
     """R6/M2: calendar_year tron so nguyen 2024 va chuoi ISO 2024-07-01 giu du ca 2 dong."""
     tep = tmp_path / "tron_nam.json"
     du_lieu = [

@@ -461,7 +461,7 @@ def test_xu_ly_cot_toan_gia_tri_thieu() -> None:
     assert ket_qua.loc[2, "county_fips_code"] == "UNKNOWN"
 
 
-def test_lam_sach_chay_giu_giao_dich_gio_ngay_31_12_h6():
+def test_lam_sach_chay_giu_giao_dich_gio_ngay_31_12_h6() -> None:
     """R4b/H6: BoLamSach.chay khong loai bo giao dich 2024-12-31 15:30:00."""
     bo = BoLamSach()
     df = pd.DataFrame(
@@ -492,7 +492,7 @@ def test_lam_sach_chay_giu_giao_dich_gio_ngay_31_12_h6():
     assert ket_qua["invoice_id"].tolist() == ["INV-1", "INV-2"]
 
 
-def test_xu_ly_gia_tri_thieu_khong_xoa_cot_ma_dinh_danh_rong_m4():
+def test_xu_ly_gia_tri_thieu_khong_xoa_cot_ma_dinh_danh_rong_m4() -> None:
     """R8/M4: category_code rong 100% khong bi xoa de tranh crash o ep_kieu_du_lieu."""
     bo = BoLamSach()
     df = pd.DataFrame(
@@ -518,7 +518,7 @@ def test_xu_ly_gia_tri_thieu_khong_xoa_cot_ma_dinh_danh_rong_m4():
     assert len(sau_ep) == 1
 
 
-def test_dien_bu_dia_ly_dung_mode_tat_dinh_m5():
+def test_dien_bu_dia_ly_dung_mode_tat_dinh_m5() -> None:
     """M5: dien bu dia ly theo store_no chon mode (hoa thi theo alphabet), khong lay first()."""
     bo = BoLamSach()
     df = pd.DataFrame(
@@ -544,7 +544,7 @@ def test_dien_bu_dia_ly_dung_mode_tat_dinh_m5():
     assert ket_qua.loc[6, "store_address"] == "900 S LOCUST"
 
 
-def test_thong_ke_dem_dung_ban_ghi_trung_sau_chuan_hoa_m5():
+def test_thong_ke_dem_dung_ban_ghi_trung_sau_chuan_hoa_m5() -> None:
     """R10/M5: 2 dong trung nhau sau khi chuan hoa khoang trang phai bao ban_ghi_trung == 1."""
     bo = BoLamSach()
     df = pd.DataFrame(
