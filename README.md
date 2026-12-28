@@ -10,9 +10,9 @@ Trong Quy 4 nam 2024 (01/10/2024-31/12/2024), doanh thu (USD) va so chai do uong
 ## Cach chay
 ```bash
 python -m venv .venv
-.venv\Scripts\activate
-pip install -r requirements.txt
-pytest -q
+.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python -m pytest -q
 python chay.py --giai-doan tat-ca --cau-hinh cau_hinh.yaml
 ```
 (Du lieu tho da duoc dat san trong `data/raw/`; huong dan tai lai va ma bam SHA-256 xem tai `data/raw/CACH_LAY_DU_LIEU.md`.)
