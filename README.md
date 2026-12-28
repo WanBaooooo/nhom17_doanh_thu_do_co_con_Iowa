@@ -50,7 +50,7 @@ nhom17_doanh_thu_do_co_con_Iowa/
 |-- notebooks/
 |   |-- 1.0-khao-sat-ban-dau.ipynb
 |   `-- 2.0-khao-sat-sau-lam-sach.ipynb
-|-- ket_qua/
+|-- ket_qua/          # sinh tu ma khi chay chay.py (loai trong .gitignore)
 |   |-- hinh/         # 5 bieu do PNG (h1..h5)
 |   |-- bang/         # 4 bang CSV (b1..b4)
 |   |-- tom_tat.json
