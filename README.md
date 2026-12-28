@@ -30,8 +30,8 @@ nhom17_doanh_thu_do_co_con_Iowa/
 |-- data/
 |   |-- raw/          # 9 tep CSV giao dich 2024 + 1 tep JSON dan so + CACH_LAY_DU_LIEU.md
 |   |-- external/     # thu muc bang tra cuu ngoai
-|   |-- interim/      # du lieu trung gian sinh tu giai doan nap va lam-sach
-|   `-- processed/    # du_lieu_sach.parquet (685,345 dong, 25 cot)
+|   |-- interim/      # du lieu trung gian sinh tu ma (loai trong .gitignore)
+|   `-- processed/    # du_lieu_sach.parquet sinh tu ma (loai trong .gitignore)
 |-- src/
 |   `-- tieu_thu_iowa/
 |       |-- __init__.py
@@ -131,4 +131,4 @@ Ket qua phan tich Quy 4 nam 2024 tren **99 quan** tai bang Iowa (`685,345` giao 
 ## Moi truong
 - Python `3.14.7` tren Windows 11 (quan ly thu vien bang `.venv` va `requirements.txt`).
 - Seed tai lap co dinh: `202617` (`cau_hinh.yaml`).
-- Thoi gian chay toan trinh (`nap` -> `lam-sach` -> `phan-tich` -> `bieu-do`): `84.49` giay .
+- Thoi gian chay toan trinh (`nap` -> `lam-sach` -> `phan-tich` -> `bieu-do`): `84.49` giay (khop `ket_qua/tom_tat.json`, duoi nguong 5 phut).

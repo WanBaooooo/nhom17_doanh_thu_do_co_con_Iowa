@@ -222,7 +222,11 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
-# Du lieu va ket qua do an
+# Du lieu sinh tu ma, moi truong ao va tep nguon trinh chieu
+# (Giu data/raw/, data/external/ va ket_qua/ tren Git theo yeu cau nop link GitHub)
 data/interim/
+data/processed/
 .venv/
+*.pptx
 !ket_qua/nhat_ky.log
+

@@ -1,6 +1,6 @@
 # Hướng dẫn lấy và đối chiếu dữ liệu thô (`data/raw`)
 
-Hiện tại `.gitignore` chỉ loại trừ thư mục dữ liệu trung gian `data/interim/`. Toàn bộ **9 tệp CSV giao dịch năm 2024** đã được chia nhỏ theo hậu tố `_a`/`_b` (mỗi tệp < 100 MB, tổng 553.730.962 bytes ≈ 553,7 MB, 2.590.975 dòng), tệp **JSON dân số** (424.797 bytes, 3.465 dòng) và tệp đầu ra `data/processed/du_lieu_sach.parquet` đều được theo dõi trực tiếp trong kho Git để thành viên/người chấm có thể chạy tái lập ngay mà không cần tải thủ công.
+Theo hướng dẫn cập nhật của giảng viên (chỉ nộp đường dẫn kho GitHub thay cho tệp nén `.zip` và đưa trực tiếp dữ liệu thô lên kho để thuận tiện chấm bài), `.gitignore` loại trừ toàn bộ dữ liệu trung gian và dữ liệu đã xử lý sinh ra từ mã (`data/interim/`, `data/processed/`), môi trường ảo (`.venv/`), bộ đệm (`__pycache__/`) và tệp trình chiếu nguồn (`*.pptx`). Toàn bộ **9 tệp CSV giao dịch năm 2024** đã được chia nhỏ theo hậu tố `_a`/`_b` (mỗi tệp < 100 MB, tổng 553.730.962 bytes ≈ 553,7 MB, 2.590.975 dòng), tệp **JSON dân số** (424.797 bytes, 3.465 dòng) trong `data/raw/` cùng thư mục `ket_qua/` của lần chạy cuối được theo dõi trực tiếp trên GitHub để giảng viên có thể đối chiếu ngay hoặc xóa `data/interim/`, `data/processed/`, `ket_qua/` và chạy tái lập toàn bộ chỉ bằng một lệnh.
 
 Trường hợp cần tải lại bản gốc từ nguồn mở để kiểm chứng, vui lòng tham khảo 2 nguồn dưới đây và đặt đúng đường dẫn theo `cau_hinh.yaml`.
 
